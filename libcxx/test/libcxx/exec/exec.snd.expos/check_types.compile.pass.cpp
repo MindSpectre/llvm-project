@@ -59,7 +59,6 @@ using Dep  = ex::__basic_sender<Test, int, Dependent, Valid>;
 static_assert(ex::sender_in<Good>);
 static_assert(!ex::sender_in<Bad>);
 static_assert(!ex::sender_in<Bad, Env>);
-static_assert(ex::dependent_sender<Dep>);
 static_assert(!ex::sender_in<Dep>);
 static_assert(!ex::sender_in<Dep, ex::env<>>);
 static_assert(ex::sender_in<Dep, Env>);

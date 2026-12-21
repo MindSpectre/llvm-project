@@ -51,6 +51,11 @@ struct Borrower : Receiver {
   constexpr const Environment& get_env() const noexcept { return env; }
 };
 
+struct XvalueBorrower : Receiver {
+  Environment& env;
+  constexpr const Environment&& get_env() const noexcept { return std::move(env); }
+};
+
 struct MoveOnly {
   constexpr MoveOnly()           = default;
   constexpr MoveOnly(MoveOnly&&) = default;
@@ -176,6 +181,11 @@ constexpr bool test() {
   env.value     = 13;
   ex::start(borrowed);
   assert(result == 55);
+
+  auto xvalue = ex::connect(pass, XvalueBorrower{{result}, env});
+  env.value   = 14;
+  ex::start(xvalue);
+  assert(result == 56);
 
   for (int i : {-2, 0}) {
     auto signal = ex::connect(ex::__make_sender(Pass{}, 0, ex::__make_sender(Source{}, i)), Receiver{result});

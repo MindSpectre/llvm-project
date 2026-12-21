@@ -17,12 +17,9 @@
 #include <__execution/queries.h>
 #include <__execution/scheduler_queries.h>
 #include <__type_traits/common_type.h>
-#include <__type_traits/conditional.h>
 #include <__type_traits/decay.h>
 #include <__type_traits/is_nothrow_constructible.h>
-#include <__type_traits/is_reference.h>
 #include <__type_traits/remove_cvref.h>
-#include <__type_traits/remove_reference.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
 
@@ -45,8 +42,8 @@ concept __accepts_query = requires(const _Env& __env, _Tag&& __tag, _Args&&... _
   __env.query(std::forward<_Tag>(__tag), std::forward<_Args>(__args)...);
 };
 
-// Deduce a reference for a borrowed environment. A receiver may instead
-// return an immovable prvalue, which initializes the member directly.
+// Store the exact result type of get_env. Both reference categories borrow
+// the environment. An immovable prvalue initializes the member directly.
 template <class _Env>
 struct __fwd_env {
   _Env __env_;
@@ -63,7 +60,7 @@ template <class _Env>
 __fwd_env(_Env&&) -> __fwd_env<_Env>;
 
 template <class _Env>
-using __fwd_env_t = __fwd_env<_If<is_rvalue_reference_v<_Env>, remove_reference_t<_Env>, _Env>>;
+using __fwd_env_t = __fwd_env<_Env>;
 
 template <class _Tag, class _Value>
 _LIBCPP_HIDE_FROM_ABI constexpr auto

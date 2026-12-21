@@ -1274,6 +1274,7 @@ module std {
     header "__execution/get_completion_signatures.h"
     header "__execution/is_execution_policy.h"
     header "__execution/just.h"
+    header "__execution/let.h"
     header "__execution/operation_state.h"
     header "__execution/product_type.h"
     header "__execution/queries.h"

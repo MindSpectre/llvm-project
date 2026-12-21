@@ -173,10 +173,16 @@ namespace std::execution {
   struct then_t { unspecified };
   struct upon_error_t { unspecified };
   struct upon_stopped_t { unspecified };
+  struct let_value_t { unspecified };
+  struct let_error_t { unspecified };
+  struct let_stopped_t { unspecified };
 
   inline constexpr then_t then{};
   inline constexpr upon_error_t upon_error{};
   inline constexpr upon_stopped_t upon_stopped{};
+  inline constexpr let_value_t let_value{};
+  inline constexpr let_error_t let_error{};
+  inline constexpr let_stopped_t let_stopped{};
 
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
@@ -264,6 +270,7 @@ namespace std {
 #    include <__execution/env.h>
 #    include <__execution/get_completion_signatures.h>
 #    include <__execution/just.h>
+#    include <__execution/let.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/product_type.h>
 #    include <__execution/queries.h>

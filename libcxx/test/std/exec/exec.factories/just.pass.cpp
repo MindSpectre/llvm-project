@@ -101,6 +101,36 @@ constexpr void check_start(Sender&& sender, int expected) {
   assert(result == expected);
 }
 
+struct ExplicitCopy {
+  int value;
+  constexpr explicit ExplicitCopy(int n) : value(n) {}
+  constexpr explicit ExplicitCopy(const ExplicitCopy&) = default;
+  constexpr ExplicitCopy(ExplicitCopy&&)               = default;
+};
+
+struct DestroyingReceiver {
+  using receiver_concept = ex::receiver_tag;
+  void*& operation;
+  void (*destroy)(void*);
+
+  constexpr void set_value(ExplicitCopy&& data) && noexcept {
+    assert(data.value == 55);
+    destroy(std::exchange(operation, nullptr));
+  }
+};
+
+constexpr void test_destroy_in_completion() {
+  ExplicitCopy data(55);
+  auto sender     = ex::just(data);
+  data.value      = 0;
+  using Operation = ex::connect_result_t<decltype(sender), DestroyingReceiver>;
+  void* op        = nullptr;
+  auto destroy    = [](void* ptr) { delete static_cast<Operation*>(ptr); };
+  op              = new Operation(ex::connect(std::move(sender), DestroyingReceiver{op, destroy}));
+  ex::start(*static_cast<Operation*>(op));
+  assert(op == nullptr);
+}
+
 constexpr int function() { return 0; }
 
 constexpr bool test() {
@@ -132,6 +162,8 @@ constexpr bool test() {
 
   check_sender<ex::set_stopped_t>(ex::just_stopped());
   check_start(ex::just_stopped(), -1);
+
+  test_destroy_in_completion();
   return true;
 }
 

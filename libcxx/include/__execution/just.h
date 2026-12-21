@@ -83,8 +83,12 @@ struct just_error_t {
 };
 
 struct just_stopped_t {
-  _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()() {
-    return execution::__make_sender(just_stopped_t{}, __product_type<>{});
+  // Keep the sender type dependent. When Clang 22 instantiates it while building
+  // the std module, its connect member is unusable by importers.
+  template <class... _Empty>
+    requires(sizeof...(_Empty) == 0)
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()(_Empty&&...) {
+    return execution::__make_sender(just_stopped_t{}, __product_type<_Empty...>{});
   }
 };
 

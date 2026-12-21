@@ -66,6 +66,9 @@ constexpr bool test() {
                                ex::completion_signatures<set_value_t(int), set_error_t(int)>>);
   auto attrs = ex::get_env(no_throw);
   assert(attrs.query(Forward{}) == 42);
+  // With multiple environments, only the no-environment fallback is available.
+  assert(ex::get_completion_scheduler<set_value_t>(attrs, env, env) == Scheduler{1});
+  static_assert(std::is_same_v<decltype(ex::get_completion_domain<set_value_t>(attrs, env, env)), Value>);
   static_assert(std::is_same_v<decltype(ex::get_completion_domain<>(attrs, env)), Generic>);
   static_assert(!HasLocal<decltype(attrs)>);
   assert(ex::get_completion_scheduler<set_value_t>(attrs, env) == Scheduler{1});
@@ -86,6 +89,10 @@ constexpr bool test() {
   auto inline_env = ex::prop{ex::get_scheduler, Scheduler{3}};
   auto throwing   = ex::get_env(ex::then(ex::just(), [] {}));
   static_assert(!std::is_invocable_v<ex::get_completion_domain_t<set_error_t>, decltype(throwing)>);
+  static_assert(
+      !std::is_invocable_v<ex::get_completion_domain_t<set_value_t>, decltype(throwing), ex::env<>, ex::env<>>);
+  static_assert(
+      !std::is_invocable_v<ex::get_completion_scheduler_t<set_value_t>, decltype(throwing), ex::env<>, ex::env<>>);
   assert(ex::get_completion_scheduler<set_error_t>(throwing, inline_env) == Scheduler{3});
   auto stopped = ex::get_env(ex::upon_stopped(ex::just_stopped(), []() noexcept {}));
   assert(ex::get_completion_scheduler<set_value_t>(stopped, inline_env) == Scheduler{3});

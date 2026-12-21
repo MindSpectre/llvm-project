@@ -15,7 +15,9 @@
 #include <__exception/operations.h>
 #include <__execution/completion_functions.h>
 #include <__execution/completion_signatures.h>
+#include <__type_traits/is_const.h>
 #include <__type_traits/is_void.h>
+#include <__type_traits/is_volatile.h>
 #include <__utility/forward.h>
 #include <__utility/move.h>
 
@@ -37,6 +39,10 @@ template <class _Result, class... _Other>
 _LIBCPP_HIDE_FROM_ABI consteval auto __set_value_signatures() {
   if constexpr (is_void_v<_Result>)
     return completion_signatures<set_value_t(), _Other...>{};
+  // A by-value parameter would discard top-level cv-qualifiers and
+  // could select the wrong overload of the next continuation.
+  else if constexpr (is_const_v<_Result> || is_volatile_v<_Result>)
+    return completion_signatures<set_value_t(_Result&&), _Other...>{};
   else
     return completion_signatures<set_value_t(_Result), _Other...>{};
 }

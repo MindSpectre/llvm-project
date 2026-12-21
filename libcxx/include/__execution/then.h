@@ -90,6 +90,7 @@ struct __mapped_attrs {
       __fwd_env_t<_If<__is_specialization_v<remove_cvref_t<_Env>, __fwd_env>, remove_cvref_t<_Env>, _Env>>;
 
   template <__completion_tag _Tag, class... _Envs>
+    requires(sizeof...(_Envs) <= 1)
   _LIBCPP_HIDE_FROM_ABI static consteval auto __sources() {
     using _Input  = decltype(execution::get_completion_signatures<_Child&&, __child_env<_Envs>...>());
     auto __filter = []<class _Sig>(_Sig* __sig) {

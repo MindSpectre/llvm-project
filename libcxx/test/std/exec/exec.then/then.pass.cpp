@@ -99,6 +99,29 @@ struct Data {
   int number;
 };
 
+struct Select {
+  constexpr int operator()(Data&&) const noexcept { return -1; }
+  constexpr int operator()(const Data&& data) const { return data.number; }
+};
+
+constexpr bool test_const_prvalue() {
+  auto check = [](auto input) {
+    using Sigs = ex::completion_signatures_of_t<decltype(input), ex::env<>>;
+    static_assert(std::is_same_v<Sigs, ex::completion_signatures<set_value_t(const Data&&)>>);
+    auto selected = input | ex::then(Select{});
+    static_assert(std::is_same_v<ex::completion_signatures_of_t<decltype(selected), ex::env<>>,
+                                 ex::completion_signatures<set_value_t(int), set_error_t(std::exception_ptr)>>);
+    auto sender = selected | ex::upon_error([](const std::exception_ptr&) noexcept { return -2; });
+    int result  = 0;
+    auto op     = ex::connect(sender, Receiver{result});
+    ex::start(op);
+    assert(result == 42);
+  };
+  check(ex::then(ex::just(), []() noexcept -> const Data { return {42}; }));
+  check(ex::read_env([](const auto&) noexcept -> const Data { return {42}; }));
+  return true;
+}
+
 constexpr bool test_references() {
   Data data{3};
   auto input  = ex::then(ex::just(), [&]() noexcept -> Data& { return data; });
@@ -195,6 +218,8 @@ void test_exceptions() {
 int main(int, char**) {
   static_assert(test_continuations());
   test_continuations();
+  static_assert(test_const_prvalue());
+  test_const_prvalue();
   static_assert(test_references());
   test_references();
   static_assert(test_passthrough());

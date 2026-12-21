@@ -109,7 +109,8 @@ public:
   inplace_stop_callback& operator=(const inplace_stop_callback&) = delete;
 
 private:
-  _LIBCPP_NO_UNIQUE_ADDRESS _CallbackFn __callback_;
+  // A potentially-overlapping subobject would prevent guaranteed copy elision from an initializer.
+  _CallbackFn __callback_;
   __stop_state* __state_;
 };
 

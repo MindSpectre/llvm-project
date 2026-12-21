@@ -42,6 +42,20 @@ static_assert(!std::is_move_constructible_v<Registration>);
 static_assert(!std::is_copy_assignable_v<Registration>);
 static_assert(!std::is_move_assignable_v<Registration>);
 
+struct Immovable {
+  int& calls;
+  explicit Immovable(int& count) : calls(count) {}
+  Immovable(Immovable&&) = delete;
+  void operator()() && { ++calls; }
+};
+
+struct Factory {
+  int& calls;
+  operator Immovable() && { return Immovable(calls); }
+};
+
+static_assert(std::constructible_from<Immovable, Factory>);
+
 struct DeleteSelf {
   std::unique_ptr<std::inplace_stop_callback<DeleteSelf>>& self;
   void operator()() && { self.reset(); }
@@ -83,6 +97,15 @@ int main(int, char**) {
     assert(source.request_stop());
     assert(calls == 1);
     assert(!source.request_stop());
+    assert(calls == 1);
+  }
+
+  // A conversion can initialize the callback without moving it.
+  {
+    std::inplace_stop_source source;
+    int calls = 0;
+    std::inplace_stop_callback<Immovable> callback(source.get_token(), Factory{calls});
+    assert(source.request_stop());
     assert(calls == 1);
   }
 

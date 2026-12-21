@@ -34,3 +34,24 @@ export namespace std::execution {
   using std::execution::unseq;
 } // namespace std::execution
 #endif // _LIBCPP_ENABLE_EXPERIMENTAL
+
+#if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+export namespace std::execution {
+  // [exec.recv], completion functions
+  using std::execution::set_error;
+  using std::execution::set_error_t;
+  using std::execution::set_stopped;
+  using std::execution::set_stopped_t;
+  using std::execution::set_value;
+  using std::execution::set_value_t;
+
+  // [exec.opstate], operation states
+  using std::execution::operation_state;
+  using std::execution::operation_state_tag;
+  using std::execution::start;
+  using std::execution::start_t;
+
+  // [exec.cmplsig], completion signatures
+  using std::execution::completion_signatures;
+} // namespace std::execution
+#endif

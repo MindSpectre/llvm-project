@@ -15,9 +15,9 @@
 #include <__coroutine/trivial_awaitables.h>
 #include <__type_traits/is_same.h>
 #include <__type_traits/is_specialization.h>
+#include <__type_traits/type_identity.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
-#include <__utility/priority_tag.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -56,18 +56,30 @@ template <class _Tp, class... _Promise>
 _Tp __await_transform(_Promise&...);
 
 template <class _Tp>
-auto __get_awaiter(__priority_tag<2>) -> decltype(execution::__await_operand<_Tp>().operator co_await());
+using __member_awaiter_t = decltype(execution::__await_operand<_Tp>().operator co_await());
 
 template <class _Tp>
-auto __get_awaiter(__priority_tag<1>) -> decltype(operator co_await(execution::__await_operand<_Tp>()));
+using __non_member_awaiter_t = decltype(operator co_await(execution::__await_operand<_Tp>()));
+
+// Probe each return type lazily. Deducing the return type of an unused
+// operator co_await can instantiate its body.
+template <class _Tp>
+_LIBCPP_HIDE_FROM_ABI consteval auto __get_awaiter() {
+  if constexpr (requires { typename __member_awaiter_t<_Tp>; })
+    return type_identity<__member_awaiter_t<_Tp>>{};
+  else if constexpr (requires { typename __non_member_awaiter_t<_Tp>; })
+    return type_identity<__non_member_awaiter_t<_Tp>>{};
+  else
+    return type_identity<_Tp>{};
+}
 
 template <class _Tp>
-_Tp __get_awaiter(__priority_tag<0>);
+using __awaiter_after_transform_t = typename decltype(execution::__get_awaiter<_Tp>())::type;
 
 template <class _Tp, class... _Promise>
 concept __is_awaitable_after_transform = requires {
   execution::__await_operand<_Tp>();
-  { execution::__get_awaiter<_Tp>(__priority_tag<2>()) } -> __is_awaiter<_Promise...>;
+  { execution::__await_operand<__awaiter_after_transform_t<_Tp>>() } -> __is_awaiter<_Promise...>;
 };
 
 template <class _Tp, class... _Promise>
@@ -79,8 +91,7 @@ concept __is_awaitable = requires {
 } && __is_awaitable_after_transform<__transformed_awaitable_t<_Tp, _Promise...>, _Promise...>;
 
 template <class _Tp, class... _Promise>
-using __awaiter_t =
-    decltype(execution::__get_awaiter<__transformed_awaitable_t<_Tp, _Promise...>>(__priority_tag<2>()));
+using __awaiter_t = __awaiter_after_transform_t<__transformed_awaitable_t<_Tp, _Promise...>>;
 
 template <class _Tp, class... _Promise>
   requires __is_awaitable<_Tp, _Promise...>

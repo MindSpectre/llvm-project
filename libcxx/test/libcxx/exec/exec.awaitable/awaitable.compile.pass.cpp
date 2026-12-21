@@ -59,6 +59,17 @@ static_assert(std::same_as<ex::__await_result_t<Member&>, long&>);
 static_assert(std::same_as<ex::__await_result_t<Member>, const int&&>);
 static_assert(!ex::__is_awaitable<const Member&>);
 
+struct MemberWithFallback {
+  Awaiter<int&> operator co_await() const;
+
+  template <class T>
+  friend auto operator co_await(const T&) {
+    static_assert(false, "the losing non-member overload must not be instantiated");
+  }
+};
+static_assert(ex::sender<MemberWithFallback>);
+static_assert(std::same_as<ex::__await_result_t<MemberWithFallback>, int&>);
+
 namespace adl {
 struct Free {
   Free(Free&&) = delete;

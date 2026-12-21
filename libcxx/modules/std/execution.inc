@@ -124,6 +124,11 @@ export namespace std::execution {
   using std::execution::completion_signatures_of_t;
   using std::execution::get_completion_signatures;
 
+  // [exec.connect], the connect sender algorithm
+  using std::execution::connect;
+  using std::execution::connect_result_t;
+  using std::execution::connect_t;
+
   // [exec.schedule], schedule senders
   using std::execution::schedule;
   using std::execution::schedule_result_t;

@@ -1262,6 +1262,8 @@ module std {
     header "__execution/awaitable.h"
     header "__execution/completion_functions.h"
     header "__execution/completion_signatures.h"
+    header "__execution/connect.h"
+    header "__execution/connect_awaitable.h"
     header "__execution/default_domain.h"
     header "__execution/domain.h"
     header "__execution/env.h"

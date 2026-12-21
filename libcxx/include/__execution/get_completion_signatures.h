@@ -43,6 +43,16 @@ namespace execution {
 struct dependent_sender_error : exception {};
 
 // [exec.getcomplsigs]
+template <class _Sndr, class... _Promise>
+  requires __is_awaitable<_Sndr, _Promise...>
+_LIBCPP_HIDE_FROM_ABI consteval auto __await_completion_signatures() {
+  using _Result = __await_result_t<_Sndr, _Promise...>;
+  if constexpr (is_void_v<_Result>)
+    return completion_signatures<set_value_t(), set_error_t(exception_ptr), set_stopped_t()>{};
+  else
+    return completion_signatures<set_value_t(_Result), set_error_t(exception_ptr), set_stopped_t()>{};
+}
+
 template <class _Error>
 _LIBCPP_HIDE_FROM_ABI consteval completion_signatures<> __signature_error() {
 #  if _LIBCPP_HAS_EXCEPTIONS
@@ -91,11 +101,7 @@ _LIBCPP_HIDE_FROM_ABI consteval auto get_completion_signatures() -> __valid_comp
   } else if constexpr (__has_signatures<_NewSndr>) {
     return execution::__checked_signatures<_NewSndr>();
   } else if constexpr (__is_awaitable<_NewSndr, __env_promise<_Env>...>) {
-    using _Result = __await_result_t<_NewSndr, __env_promise<_Env>...>;
-    if constexpr (is_void_v<_Result>)
-      return completion_signatures<set_value_t(), set_error_t(exception_ptr), set_stopped_t()>{};
-    else
-      return completion_signatures<set_value_t(_Result), set_error_t(exception_ptr), set_stopped_t()>{};
+    return execution::__await_completion_signatures<_NewSndr, __env_promise<_Env>...>();
   } else if constexpr (sizeof...(_Env) == 0) {
     return execution::__signature_error<dependent_sender_error>();
   } else {

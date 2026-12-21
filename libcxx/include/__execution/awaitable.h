@@ -111,8 +111,9 @@ struct __with_await_transform {
   }
 
   template <__has_as_awaitable<_Derived> _Tp>
-  _LIBCPP_HIDE_FROM_ABI decltype(auto) await_transform(_Tp&& __value) noexcept(
-      noexcept(std::forward<_Tp>(__value).as_awaitable(std::declval<_Derived&>()))) {
+  _LIBCPP_HIDE_FROM_ABI auto
+  await_transform(_Tp&& __value) noexcept(noexcept(std::forward<_Tp>(__value).as_awaitable(std::declval<_Derived&>())))
+      -> decltype(std::forward<_Tp>(__value).as_awaitable(std::declval<_Derived&>())) {
     return std::forward<_Tp>(__value).as_awaitable(static_cast<_Derived&>(*this));
   }
 };

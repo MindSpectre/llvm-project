@@ -144,6 +144,13 @@ namespace std::execution {
     requires sender_in<Sndr, Env...>
     using completion_signatures_of_t = decltype(get_completion_signatures<Sndr, Env...>());
 
+  // [exec.connect], the connect sender algorithm (since C++26)
+  struct connect_t;
+  inline constexpr connect_t connect{};
+
+  template<class Sndr, class Rcvr>
+    using connect_result_t = decltype(connect(declval<Sndr>(), declval<Rcvr>()));
+
   // [exec.schedule], schedule senders (since C++26)
   struct schedule_t { unspecified };
   inline constexpr schedule_t schedule{};
@@ -209,6 +216,8 @@ namespace std {
 #    include <__execution/awaitable.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
+#    include <__execution/connect.h>
+#    include <__execution/connect_awaitable.h>
 #    include <__execution/default_domain.h>
 #    include <__execution/domain.h>
 #    include <__execution/env.h>

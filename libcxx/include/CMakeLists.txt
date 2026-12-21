@@ -370,6 +370,8 @@ set(files
   __execution/awaitable.h
   __execution/completion_functions.h
   __execution/completion_signatures.h
+  __execution/connect.h
+  __execution/connect_awaitable.h
   __execution/default_domain.h
   __execution/domain.h
   __execution/env.h

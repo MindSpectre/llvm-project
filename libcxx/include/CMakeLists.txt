@@ -400,6 +400,7 @@ set(files
   __execution/then.h
   __execution/try_eval.h
   __execution/with_awaitable_senders.h
+  __execution/write_env.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h

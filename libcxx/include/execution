@@ -179,6 +179,7 @@ namespace std::execution {
   struct let_error_t { unspecified };
   struct let_stopped_t { unspecified };
 
+  inline constexpr unspecified write_env{};
   inline constexpr continues_on_t continues_on{};
   inline constexpr schedule_from_t schedule_from{};
   inline constexpr then_t then{};
@@ -292,6 +293,7 @@ namespace std {
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/with_awaitable_senders.h>
+#    include <__execution/write_env.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

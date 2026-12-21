@@ -159,6 +159,7 @@ export namespace std::execution {
   using std::execution::upon_error_t;
   using std::execution::upon_stopped;
   using std::execution::upon_stopped_t;
+  using std::execution::write_env;
 
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;

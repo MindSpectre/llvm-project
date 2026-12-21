@@ -98,7 +98,22 @@ struct First {
   }
 };
 
+template <int N>
+struct Borrowed {
+  using sender_concept = ex::sender_tag;
+  int* ptr;
+  int value;
+};
+
 struct StartDomain {
+  template <int N>
+  static constexpr auto transform_sender(ex::start_t, Borrowed<N>&& s, const Env&) noexcept {
+    if constexpr (N == 0)
+      return Borrowed<0>{nullptr, *s.ptr};
+    else
+      return Borrowed<N - 1>{s.ptr ? s.ptr : &s.value, 0};
+  }
+
   static constexpr Final transform_sender(ex::start_t, CountMoves, const Env&) noexcept { return {}; }
 
   static constexpr const Stored& transform_sender(ex::start_t, Stored&&, const Env& env) noexcept { return env.stored; }
@@ -174,6 +189,10 @@ constexpr bool test() {
 
   // Keep the temporary alive while the start domain reads it through a const reference.
   assert(ex::transform_sender(Sender<6, First>{8}, Env{}).value == 8);
+
+  // A sender returned by value can still borrow from an earlier temporary.
+  assert(ex::transform_sender(Borrowed<1>{nullptr, 42}, Env{}).value == 42);
+  assert(ex::transform_sender(Borrowed<20>{nullptr, 43}, Env{}).value == 43);
 
   Sender<5> borrowed{4};
   static_assert(std::same_as<decltype(ex::transform_sender(borrowed, Env{})), const Sender<5>&>);

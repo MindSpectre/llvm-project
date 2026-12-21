@@ -158,6 +158,10 @@ namespace std::execution {
   template<scheduler Sch>
     using schedule_result_t = decltype(schedule(declval<Sch>()));
 
+  // [exec.adapt], sender adaptors (since C++26)
+  template<class-type D>
+    struct sender_adaptor_closure {};
+
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
     struct completion_signatures;
@@ -236,6 +240,7 @@ namespace std {
 #    include <__execution/scheduler_queries.h>
 #    include <__execution/scope_concepts.h>
 #    include <__execution/sender.h>
+#    include <__execution/sender_adaptor_closure.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

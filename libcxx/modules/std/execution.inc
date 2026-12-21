@@ -134,6 +134,9 @@ export namespace std::execution {
   using std::execution::schedule_result_t;
   using std::execution::schedule_t;
 
+  // [exec.adapt], sender adaptors
+  using std::execution::sender_adaptor_closure;
+
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;
   using std::execution::dependent_sender_error;

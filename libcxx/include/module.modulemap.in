@@ -1277,6 +1277,7 @@ module std {
     header "__execution/scheduler_queries.h"
     header "__execution/scope_concepts.h"
     header "__execution/sender.h"
+    header "__execution/sender_adaptor_closure.h"
     export *
   }
 

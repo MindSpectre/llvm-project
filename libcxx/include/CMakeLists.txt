@@ -385,6 +385,7 @@ set(files
   __execution/scheduler_queries.h
   __execution/scope_concepts.h
   __execution/sender.h
+  __execution/sender_adaptor_closure.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h

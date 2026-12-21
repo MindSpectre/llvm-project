@@ -370,6 +370,7 @@ set(files
   __execution/awaitable.h
   __execution/completion_functions.h
   __execution/completion_signatures.h
+  __execution/default_domain.h
   __execution/env.h
   __execution/execution_policies.h
   __execution/get_completion_signatures.h
@@ -377,6 +378,8 @@ set(files
   __execution/operation_state.h
   __execution/queries.h
   __execution/receiver.h
+  __execution/scheduler.h
+  __execution/scheduler_queries.h
   __execution/sender.h
   __expected/bad_expected_access.h
   __expected/expected.h

@@ -52,10 +52,36 @@ export namespace std {
 } // namespace std
 
 export namespace std::execution {
+  // [exec.queries], queries
+  using std::execution::forward_progress_guarantee;
+  using std::execution::get_await_completion_adaptor;
+  using std::execution::get_await_completion_adaptor_t;
+  using std::execution::get_completion_domain;
+  using std::execution::get_completion_domain_t;
+  using std::execution::get_completion_scheduler;
+  using std::execution::get_completion_scheduler_t;
+  using std::execution::get_delegation_scheduler;
+  using std::execution::get_delegation_scheduler_t;
+  using std::execution::get_domain;
+  using std::execution::get_domain_t;
+  using std::execution::get_forward_progress_guarantee;
+  using std::execution::get_forward_progress_guarantee_t;
+  using std::execution::get_scheduler;
+  using std::execution::get_scheduler_t;
+  using std::execution::get_start_scheduler;
+  using std::execution::get_start_scheduler_t;
+
   // [exec.get.env], environment query
   using std::execution::env_of_t;
   using std::execution::get_env;
   using std::execution::get_env_t;
+
+  // [exec.domain.default], execution domains
+  using std::execution::default_domain;
+
+  // [exec.sched], schedulers
+  using std::execution::scheduler;
+  using std::execution::scheduler_tag;
 
   // [exec.recv], receivers
   using std::execution::inlinable_receiver;
@@ -88,6 +114,11 @@ export namespace std::execution {
   // [exec.getcomplsigs], get completion signatures
   using std::execution::completion_signatures_of_t;
   using std::execution::get_completion_signatures;
+
+  // [exec.schedule], schedule senders
+  using std::execution::schedule;
+  using std::execution::schedule_result_t;
+  using std::execution::schedule_t;
 
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;

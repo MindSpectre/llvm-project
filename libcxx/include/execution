@@ -24,12 +24,45 @@ namespace std::execution {
   inline constexpr parallel_unsequenced_policy par_unseq = implementation-defined;
   inline constexpr unsequenced_policy unseq = implementation-defined; // since C++20
 
+  // [exec.queries], queries (since C++26)
+  struct get_domain_t { unspecified };
+  struct get_scheduler_t { unspecified };
+  struct get_start_scheduler_t { unspecified };
+  struct get_delegation_scheduler_t { unspecified };
+  struct get_forward_progress_guarantee_t { unspecified };
+  template<class CPO>
+    struct get_completion_scheduler_t { unspecified };
+  template<class CPO = void>
+    struct get_completion_domain_t { unspecified };
+  struct get_await_completion_adaptor_t { unspecified };
+
+  inline constexpr get_domain_t get_domain{};
+  inline constexpr get_scheduler_t get_scheduler{};
+  inline constexpr get_start_scheduler_t get_start_scheduler{};
+  inline constexpr get_delegation_scheduler_t get_delegation_scheduler{};
+  enum class forward_progress_guarantee;
+  inline constexpr get_forward_progress_guarantee_t get_forward_progress_guarantee{};
+  template<class CPO>
+    constexpr get_completion_scheduler_t<CPO> get_completion_scheduler{};
+  template<class CPO = void>
+    constexpr get_completion_domain_t<CPO> get_completion_domain{};
+  inline constexpr get_await_completion_adaptor_t get_await_completion_adaptor{};
+
   // [exec.get.env], environment query (since C++26)
   struct get_env_t { unspecified };
   inline constexpr get_env_t get_env{};
 
   template<class T>
     using env_of_t = decltype(get_env(declval<T>()));
+
+  // [exec.domain.default], execution domains (since C++26)
+  struct default_domain;
+
+  // [exec.sched], schedulers (since C++26)
+  struct scheduler_tag {};
+
+  template<class Sch>
+    concept scheduler = see below;
 
   // [exec.recv], receivers (since C++26)
   struct receiver_tag {};
@@ -98,6 +131,13 @@ namespace std::execution {
     requires sender_in<Sndr, Env...>
     using completion_signatures_of_t = decltype(get_completion_signatures<Sndr, Env...>());
 
+  // [exec.schedule], schedule senders (since C++26)
+  struct schedule_t { unspecified };
+  inline constexpr schedule_t schedule{};
+
+  template<scheduler Sch>
+    using schedule_result_t = decltype(schedule(declval<Sch>()));
+
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
     struct completion_signatures;
@@ -156,11 +196,14 @@ namespace std {
 #    include <__execution/awaitable.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
+#    include <__execution/default_domain.h>
 #    include <__execution/env.h>
 #    include <__execution/get_completion_signatures.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/queries.h>
 #    include <__execution/receiver.h>
+#    include <__execution/scheduler.h>
+#    include <__execution/scheduler_queries.h>
 #    include <__execution/sender.h>
 #  endif
 

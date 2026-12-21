@@ -372,10 +372,12 @@ set(files
   __execution/completion_signatures.h
   __execution/env.h
   __execution/execution_policies.h
+  __execution/get_completion_signatures.h
   __execution/is_execution_policy.h
   __execution/operation_state.h
   __execution/queries.h
   __execution/receiver.h
+  __execution/sender.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h

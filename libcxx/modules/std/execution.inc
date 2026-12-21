@@ -74,8 +74,24 @@ export namespace std::execution {
   using std::execution::start;
   using std::execution::start_t;
 
+  // [exec.snd], senders
+  using std::execution::dependent_sender;
+  using std::execution::enable_sender;
+  using std::execution::error_types_of_t;
+  using std::execution::sender;
+  using std::execution::sender_in;
+  using std::execution::sender_tag;
+  using std::execution::sends_stopped;
+  using std::execution::tag_of_t;
+  using std::execution::value_types_of_t;
+
+  // [exec.getcomplsigs], get completion signatures
+  using std::execution::completion_signatures_of_t;
+  using std::execution::get_completion_signatures;
+
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;
+  using std::execution::dependent_sender_error;
 
   // [exec.prop], properties
   using std::execution::prop;

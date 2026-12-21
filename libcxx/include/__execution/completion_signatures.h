@@ -13,8 +13,10 @@
 #include <__config>
 #include <__cstddef/size_t.h>
 #include <__execution/completion_functions.h>
+#include <__type_traits/conditional.h>
 #include <__type_traits/is_same.h>
 #include <__type_traits/is_specialization.h>
+#include <__type_traits/type_list.h>
 #include <__utility/integer_sequence.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
@@ -104,6 +106,23 @@ template <class _Tag,
           template <class...> class _Variant>
 using __gather_signatures =
     typename __gather_signatures_impl<_Tag, _Completions>::type::template __apply<_Tuple, _Variant>;
+
+// Preserve the first occurrence of each type. Decay, when required, is the caller's responsibility.
+template <class _Seen, class... _Ts>
+struct __unique_types;
+
+template <class... _Seen, class _Tp, class... _Ts>
+struct __unique_types<__type_list<_Seen...>, _Tp, _Ts...>
+    : __unique_types<_If<(is_same_v<_Tp, _Seen> || ...), __type_list<_Seen...>, __type_list<_Seen..., _Tp>>, _Ts...> {};
+
+template <class... _Seen>
+struct __unique_types<__type_list<_Seen...>> {
+  template <template <class...> class _Collector>
+  using __apply = _Collector<_Seen...>;
+};
+
+template <template <class...> class _Collector, class... _Ts>
+using __unique_types_t = typename __unique_types<__type_list<>, _Ts...>::template __apply<_Collector>;
 
 } // namespace execution
 

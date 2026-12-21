@@ -57,9 +57,52 @@ namespace std::execution {
   struct start_t;
   inline constexpr start_t start{};
 
+  // [exec.snd], senders (since C++26)
+  struct sender_tag {};
+
+  template<class Sndr>
+    inline constexpr bool enable_sender = see below;
+
+  template<class Sndr>
+    concept sender = see below;
+
+  template<class Sndr, class... Env>
+    concept sender_in = see below;
+
+  template<class Sndr>
+    concept dependent_sender = see below;
+
+  template<class Sndr, class Env = env<>,
+           template<class...> class Tuple = decayed-tuple,
+           template<class...> class Variant = variant-or-empty>
+    requires sender_in<Sndr, Env>
+    using value_types_of_t = see below;
+
+  template<class Sndr, class Env = env<>,
+           template<class...> class Variant = variant-or-empty>
+    requires sender_in<Sndr, Env>
+    using error_types_of_t = see below;
+
+  template<class Sndr, class Env = env<>>
+    requires sender_in<Sndr, Env>
+    constexpr bool sends_stopped = see below;
+
+  template<sender Sndr>
+    using tag_of_t = see below;
+
+  // [exec.getcomplsigs], get completion signatures (since C++26)
+  template<class Sndr, class... Env>
+    consteval auto get_completion_signatures() -> valid-completion-signatures auto;
+
+  template<class Sndr, class... Env>
+    requires sender_in<Sndr, Env...>
+    using completion_signatures_of_t = decltype(get_completion_signatures<Sndr, Env...>());
+
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
     struct completion_signatures;
+
+  struct dependent_sender_error : exception {};
 
   // [exec.prop], properties (since C++26)
   template<class QueryTag, class ValueType>
@@ -114,9 +157,11 @@ namespace std {
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
 #    include <__execution/env.h>
+#    include <__execution/get_completion_signatures.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/queries.h>
 #    include <__execution/receiver.h>
+#    include <__execution/sender.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

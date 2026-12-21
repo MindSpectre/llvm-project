@@ -1264,10 +1264,12 @@ module std {
     header "__execution/completion_signatures.h"
     header "__execution/env.h"
     header "__execution/execution_policies.h"
+    header "__execution/get_completion_signatures.h"
     header "__execution/is_execution_policy.h"
     header "__execution/operation_state.h"
     header "__execution/queries.h"
     header "__execution/receiver.h"
+    header "__execution/sender.h"
     export *
   }
 

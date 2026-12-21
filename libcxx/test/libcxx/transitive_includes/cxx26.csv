@@ -249,6 +249,7 @@ execution compare
 execution cstdint
 execution cstring
 execution limits
+execution typeinfo
 execution version
 expected cstdint
 expected initializer_list

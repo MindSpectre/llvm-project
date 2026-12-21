@@ -150,5 +150,10 @@ export namespace std::execution {
 
   // [exec.env], environments
   using std::execution::env;
+
+#  if _LIBCPP_HAS_THREADS
+  // [exec.run.loop], run loop
+  using std::execution::run_loop;
+#  endif
 } // namespace std::execution
 #endif

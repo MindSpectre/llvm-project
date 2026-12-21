@@ -245,10 +245,14 @@ deque version
 exception cstdint
 exception typeinfo
 exception version
+execution cerrno
+execution climits
 execution compare
 execution cstdint
 execution cstring
+execution ctime
 execution limits
+execution ratio
 execution typeinfo
 execution version
 expected cstdint

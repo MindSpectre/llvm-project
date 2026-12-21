@@ -182,6 +182,9 @@ namespace std::execution {
   // [exec.env], environments (since C++26)
   template<queryable... Envs>
     struct env;
+
+  // [exec.run.loop], run loop (since C++26)
+  class run_loop;
 }
 
 namespace std {
@@ -236,6 +239,7 @@ namespace std {
 #    include <__execution/operation_state.h>
 #    include <__execution/queries.h>
 #    include <__execution/receiver.h>
+#    include <__execution/run_loop.h>
 #    include <__execution/scheduler.h>
 #    include <__execution/scheduler_queries.h>
 #    include <__execution/scope_concepts.h>

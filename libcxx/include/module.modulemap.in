@@ -1273,6 +1273,7 @@ module std {
     header "__execution/operation_state.h"
     header "__execution/queries.h"
     header "__execution/receiver.h"
+    header "__execution/run_loop.h"
     header "__execution/scheduler.h"
     header "__execution/scheduler_queries.h"
     header "__execution/scope_concepts.h"

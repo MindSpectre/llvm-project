@@ -381,6 +381,7 @@ set(files
   __execution/operation_state.h
   __execution/queries.h
   __execution/receiver.h
+  __execution/run_loop.h
   __execution/scheduler.h
   __execution/scheduler_queries.h
   __execution/scope_concepts.h

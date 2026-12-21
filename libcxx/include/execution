@@ -185,6 +185,14 @@ namespace std::execution {
 
   // [exec.run.loop], run loop (since C++26)
   class run_loop;
+
+  // [exec.as.awaitable], coroutine utility as_awaitable (since C++26)
+  struct as_awaitable_t { unspecified };
+  inline constexpr as_awaitable_t as_awaitable{};
+
+  // [exec.with.awaitable.senders], coroutine utility with_awaitable_senders (since C++26)
+  template<class-type Promise>
+    struct with_awaitable_senders;
 }
 
 namespace std {
@@ -227,8 +235,10 @@ namespace std {
 #  endif
 
 #  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+#    include <__execution/as_awaitable.h>
 #    include <__execution/awaitable.h>
 #    include <__execution/basic_sender.h>
+#    include <__execution/class_type.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
 #    include <__execution/connect.h>
@@ -248,6 +258,7 @@ namespace std {
 #    include <__execution/sender.h>
 #    include <__execution/sender_adaptor_closure.h>
 #    include <__execution/sender_env.h>
+#    include <__execution/with_awaitable_senders.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

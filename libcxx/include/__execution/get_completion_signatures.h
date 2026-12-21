@@ -142,6 +142,31 @@ using completion_signatures_of_t = decltype(execution::get_completion_signatures
 template <class... _Ts>
 using __decayed_tuple = tuple<decay_t<_Ts>...>;
 
+// Keep the original number of value signatures. In particular, two
+// alternatives that decay to the same type still do not form a single sender.
+template <class _Values>
+struct __single_sender_value {};
+
+template <>
+struct __single_sender_value<completion_signatures<>> : type_identity<void> {};
+
+template <>
+struct __single_sender_value<completion_signatures<set_value_t()>> : type_identity<void> {};
+
+template <class _Tp>
+struct __single_sender_value<completion_signatures<set_value_t(_Tp)>> : decay<_Tp> {};
+
+template <class... _Ts>
+struct __single_sender_value<completion_signatures<set_value_t(_Ts...)>> : type_identity<__decayed_tuple<_Ts...>> {};
+
+template <class _Sndr, class... _Env>
+using __single_sender_value_type = typename __single_sender_value<
+    typename __gather_signatures_impl<set_value_t, completion_signatures_of_t<_Sndr, _Env...>>::type>::type;
+
+template <class _Sndr, class... _Env>
+concept __single_sender =
+    sender_in<_Sndr, _Env...> && requires { typename __single_sender_value_type<_Sndr, _Env...>; };
+
 struct __empty_variant {
   __empty_variant() = delete;
 };

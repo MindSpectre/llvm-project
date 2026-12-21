@@ -1259,8 +1259,10 @@ module std {
 
   module execution {
     header "execution"
+    header "__execution/as_awaitable.h"
     header "__execution/awaitable.h"
     header "__execution/basic_sender.h"
+    header "__execution/class_type.h"
     header "__execution/completion_functions.h"
     header "__execution/completion_signatures.h"
     header "__execution/connect.h"
@@ -1282,6 +1284,7 @@ module std {
     header "__execution/sender.h"
     header "__execution/sender_adaptor_closure.h"
     header "__execution/sender_env.h"
+    header "__execution/with_awaitable_senders.h"
     export *
   }
 

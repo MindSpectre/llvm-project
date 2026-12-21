@@ -12,9 +12,9 @@
 
 #include <__concepts/same_as.h>
 #include <__config>
+#include <__execution/class_type.h>
 #include <__execution/sender.h>
 #include <__type_traits/decay.h>
-#include <__type_traits/is_class.h>
 #include <__type_traits/is_constructible.h>
 #include <__type_traits/is_nothrow_constructible.h>
 #include <__type_traits/remove_cvref.h>
@@ -27,9 +27,6 @@
 #if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
 
 _LIBCPP_BEGIN_NAMESPACE_STD
-
-template <class _Tp>
-concept __class_type = same_as<decay_t<_Tp>, _Tp> && is_class_v<_Tp>;
 
 namespace execution {
 

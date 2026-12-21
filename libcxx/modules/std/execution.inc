@@ -155,5 +155,12 @@ export namespace std::execution {
   // [exec.run.loop], run loop
   using std::execution::run_loop;
 #  endif
+
+  // [exec.as.awaitable], coroutine utility as_awaitable
+  using std::execution::as_awaitable;
+  using std::execution::as_awaitable_t;
+
+  // [exec.with.awaitable.senders], coroutine utility with_awaitable_senders
+  using std::execution::with_awaitable_senders;
 } // namespace std::execution
 #endif

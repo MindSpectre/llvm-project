@@ -13,6 +13,7 @@
 #include <__config>
 #include <__coroutine/coroutine_handle.h>
 #include <__coroutine/trivial_awaitables.h>
+#include <__type_traits/decay.h>
 #include <__type_traits/is_same.h>
 #include <__type_traits/is_specialization.h>
 #include <__type_traits/type_identity.h>
@@ -101,7 +102,8 @@ using __await_result_t = decltype(std::declval<__awaiter_t<_Tp, _Promise...>&>()
 // actual promise's handle without recursively invoking await_transform.
 template <class _Tp, class _Promise>
 concept __has_as_awaitable =
-    __is_awaitable_after_transform<decltype(std::declval<_Tp>().as_awaitable(std::declval<_Promise&>())), _Promise>;
+    __is_awaitable_after_transform<decltype(std::declval<_Tp>().as_awaitable(std::declval<_Promise&>())),
+                                   decay_t<_Promise>>;
 
 template <class _Derived>
 struct __with_await_transform {

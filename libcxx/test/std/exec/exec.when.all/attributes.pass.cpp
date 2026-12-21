@@ -47,6 +47,23 @@ struct Sender {
 template <class Attrs, class Q>
 concept HasQuery = requires(Attrs attrs) { attrs.query(Q{}); };
 
+// A scheduler copy must not throw, but need not be declared noexcept.
+struct Scheduler {
+  using scheduler_concept = ex::scheduler_tag;
+  Scheduler()             = default;
+  Scheduler(const Scheduler&) {}
+  Scheduler& operator=(const Scheduler&)  = default;
+  bool operator==(const Scheduler&) const = default;
+  auto schedule() const noexcept { return ex::just(); }
+  auto query(ex::get_forward_progress_guarantee_t) const noexcept {
+    return ex::forward_progress_guarantee::weakly_parallel;
+  }
+};
+
+struct Borrowed : Sender<A, set_value_t()> {
+  auto get_env() const noexcept { return ex::prop{ex::get_completion_scheduler<set_value_t>, Scheduler{}}; }
+};
+
 struct Dependent {
   using sender_concept = ex::sender_tag;
   template <class, class>
@@ -108,6 +125,9 @@ struct StopAware {
 
 int main(int, char**) {
   ex::env<> env;
+  auto borrowed = ex::get_env(ex::when_all(Borrowed{}));
+  static_assert(std::is_same_v<decltype(ex::get_completion_scheduler<set_value_t>(borrowed, env)), Scheduler>);
+
   Sender<A, set_value_t(int)> a;
   Sender<B, set_value_t(), set_error_t(int)> b;
   auto one = ex::get_env(ex::when_all(a));

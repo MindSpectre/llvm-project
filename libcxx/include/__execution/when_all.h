@@ -234,10 +234,8 @@ struct __when_all_attrs {
 
   template <__completion_tag _Tag, class... _Envs, class _Source = decltype(__single(__sources<_Tag, _Envs...>()))>
     requires requires(const __when_all_attrs& __self) {
-      {
-        auto(execution::get_completion_scheduler<_Source>(
-            __self.__attrs_.__env_, std::declval<__when_all_env<_Envs&&>>()...))
-      } noexcept;
+      auto(execution::get_completion_scheduler<_Source>(
+          __self.__attrs_.__env_, std::declval<__when_all_env<_Envs&&>>()...));
     }
   _LIBCPP_HIDE_FROM_ABI constexpr auto query(get_completion_scheduler_t<_Tag>, _Envs&&... __envs) const noexcept {
     // The operation provides a stoppable token. Materialize the scheduler

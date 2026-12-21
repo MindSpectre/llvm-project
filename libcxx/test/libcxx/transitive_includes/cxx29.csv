@@ -245,6 +245,10 @@ deque version
 exception cstdint
 exception typeinfo
 exception version
+execution compare
+execution cstdint
+execution cstring
+execution limits
 execution version
 expected cstdint
 expected initializer_list

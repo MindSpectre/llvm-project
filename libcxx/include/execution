@@ -110,6 +110,7 @@ namespace std {
 #  endif
 
 #  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+#    include <__execution/awaitable.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
 #    include <__execution/env.h>

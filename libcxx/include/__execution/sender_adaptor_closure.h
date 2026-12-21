@@ -60,16 +60,12 @@ struct __composed_sender_adaptor : sender_adaptor_closure<__composed_sender_adap
       is_nothrow_constructible_v<_Second, _Right> && is_nothrow_constructible_v<_First, _Left>)
       : __second_(std::forward<_Right>(__right)), __first_(std::forward<_Left>(__left)) {}
 
-  template <class _Self, sender _Sndr>
-    requires requires(_Self&& __self, _Sndr&& __sndr) {
-      { std::forward<_Self>(__self).__first_(std::forward<_Sndr>(__sndr)) } -> sender;
-      {
-        std::forward<_Self>(__self).__second_(std::forward<_Self>(__self).__first_(std::forward<_Sndr>(__sndr)))
-      } -> sender;
-    }
-  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) operator()(this _Self&& __self, _Sndr&& __sndr) noexcept(noexcept(
-      std::forward<_Self>(__self).__second_(std::forward<_Self>(__self).__first_(std::forward<_Sndr>(__sndr))))) {
-    return std::forward<_Self>(__self).__second_(std::forward<_Self>(__self).__first_(std::forward<_Sndr>(__sndr)));
+  template <class _Self, class _Arg>
+  _LIBCPP_HIDE_FROM_ABI constexpr auto operator()(this _Self&& __self, _Arg&& __arg) noexcept(
+      noexcept(std::forward<_Self>(__self).__second_(std::forward<_Self>(__self).__first_(std::forward<_Arg>(__arg)))))
+      -> decltype(std::forward<_Self>(__self).__second_(
+          std::forward<_Self>(__self).__first_(std::forward<_Arg>(__arg)))) {
+    return std::forward<_Self>(__self).__second_(std::forward<_Self>(__self).__first_(std::forward<_Arg>(__arg)));
   }
 };
 

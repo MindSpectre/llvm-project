@@ -82,6 +82,18 @@ static_assert(CanPipe<Identity, WrongArgument>);
 static_assert(!CanPipe<Sender, decltype(Identity{} | WrongArgument{})>);
 static_assert(!CanPipe<Sender, decltype(Identity{} | WrongResult{})>);
 
+// A direct call uses the nested call pattern, even for non-sender overloads.
+struct Overloaded : ex::sender_adaptor_closure<Overloaded> {
+  constexpr Sender operator()(Sender s) const noexcept { return s; }
+  constexpr Sender operator()(int i) const noexcept { return {i}; }
+};
+
+static_assert(std::same_as<decltype((Overloaded{} | Identity{})(42)), Sender&&>);
+static_assert((Overloaded{} | Overloaded{})(42).value == 42);
+static_assert(!CanPipe<int, decltype(Overloaded{} | Identity{})>);
+static_assert(std::invocable<decltype(Identity{} | WrongResult{}), Sender>);
+static_assert(std::invocable<decltype(WrongResult{} | WrongArgument{}), Sender>);
+
 using Composed = decltype(Identity{} | Identity{});
 static_assert(std::same_as<decltype(std::declval<Sender&>() | Identity{}), Sender&>);
 static_assert(std::same_as<decltype(std::declval<const Sender&>() | std::declval<Composed&>()), const Sender&>);

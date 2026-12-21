@@ -13,6 +13,7 @@
 
 #include <cassert>
 #include <execution>
+#include <stop_token>
 #include <type_traits>
 
 namespace ex = std::execution;
@@ -69,6 +70,42 @@ struct ErrorsOn {
   }
 };
 
+struct SplitChannels {
+  using sender_concept = ex::sender_tag;
+  ex::run_loop& left;
+  ex::run_loop& right;
+  struct Attributes {
+    ex::run_loop& left;
+    ex::run_loop& right;
+    auto query(ex::get_completion_scheduler_t<set_value_t>) const noexcept { return left.get_scheduler(); }
+    auto query(ex::get_completion_scheduler_t<set_stopped_t>) const noexcept { return right.get_scheduler(); }
+  };
+  auto get_env() const noexcept { return Attributes{left, right}; }
+  template <class>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t(), set_stopped_t()>{};
+  }
+};
+
+struct StopAware {
+  using sender_concept = ex::sender_tag;
+  ex::run_loop& stoppable;
+  ex::run_loop& unstoppable;
+  struct Attributes {
+    ex::run_loop& stoppable;
+    ex::run_loop& unstoppable;
+    template <class Env>
+    auto query(ex::get_completion_scheduler_t<set_value_t>, const Env& env) const noexcept {
+      return (std::get_stop_token(env).stop_possible() ? stoppable : unstoppable).get_scheduler();
+    }
+  };
+  auto get_env() const noexcept { return Attributes{stoppable, unstoppable}; }
+  template <class>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t()>{};
+  }
+};
+
 int main(int, char**) {
   ex::env<> env;
   Sender<A, set_value_t(int)> a;
@@ -87,13 +124,39 @@ int main(int, char**) {
       std::is_same_v<decltype(ex::get_completion_domain<set_error_t>(both, env)), ex::indeterminate_domain<A, B>>);
 
   ex::run_loop left, right;
-  auto first  = ex::schedule(left.get_scheduler());
-  auto second = ex::schedule(right.get_scheduler());
+  auto first      = ex::schedule(left.get_scheduler());
+  auto second     = ex::schedule(right.get_scheduler());
+  auto stop_aware = ex::get_env(ex::when_all(StopAware{left, right}));
+  assert(ex::get_completion_scheduler<set_value_t>(stop_aware, env) == left.get_scheduler());
+
+  auto transformed = first | ex::then([]() noexcept { return 1; });
+  using Joined     = decltype(ex::when_all(transformed));
+  static_assert(std::is_same_v<ex::completion_signatures_of_t<Joined>,
+                               ex::completion_signatures<set_value_t(int), set_stopped_t()>>);
+  auto handled =
+      transformed | ex::upon_error([](int) noexcept { return 2; }) | ex::upon_stopped([]() noexcept { return 3; });
+  static_assert(std::is_same_v<ex::completion_signatures_of_t<decltype(ex::when_all(handled))>,
+                               ex::completion_signatures<set_value_t(int)>>);
+  using Unknown = decltype(ex::when_all(Dependent{} | ex::then([]() noexcept {})));
+  static_assert(ex::dependent_sender<Unknown>);
+
   auto single = ex::get_env(ex::when_all(first));
   assert(ex::get_completion_scheduler<set_value_t>(single, env) == left.get_scheduler());
   assert(ex::get_completion_scheduler<set_stopped_t>(single, env) == left.get_scheduler());
   auto pair = ex::get_env(ex::when_all(first, second));
   static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<set_value_t>, decltype(pair), ex::env<>>);
+  // A prior inline error is delivered by the last arrival. Both channels
+  // of one run_loop schedule sender complete on the same loop.
+  auto failed = ex::when_all(ex::just_error(1), first);
+  assert(ex::get_completion_scheduler<set_error_t>(ex::get_env(failed), ex::env<>{}) == left.get_scheduler());
+
+  // Equal scheduler types do not identify a loop across different children
+  // or across independent channels of a sender.
+  auto either = ex::get_env(ex::when_all(ex::just_error(1), first, second));
+  static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<set_error_t>, decltype(either), ex::env<>>);
+  auto split = ex::get_env(ex::when_all(ex::just_error(1), SplitChannels{left, right}));
+  static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<set_error_t>, decltype(split), ex::env<>>);
+
   auto inline_attrs = ex::get_env(ex::when_all(ex::just(), ex::just(1)));
   auto start_env    = ex::prop{ex::get_scheduler, right.get_scheduler()};
   assert(ex::get_completion_scheduler<set_value_t>(inline_attrs, start_env) == right.get_scheduler());

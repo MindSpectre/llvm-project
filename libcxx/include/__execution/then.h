@@ -188,6 +188,17 @@ struct then_t : __then_adaptor<then_t> {};
 struct upon_error_t : __then_adaptor<upon_error_t> {};
 struct upon_stopped_t : __then_adaptor<upon_stopped_t> {};
 
+// These continuations run on the child's completion agent and forward
+// its environment. A known signature dependency survives the mapping.
+template <class _Tag, class _Fn, class _Child>
+  requires(same_as<_Tag, then_t> || same_as<_Tag, upon_error_t> || same_as<_Tag, upon_stopped_t>) && requires {
+    typename __signature_query<_Child>::type;
+  }
+struct __signature_query<__basic_sender<_Tag, _Fn, _Child>> {
+  using type                          = typename __signature_query<_Child>::type;
+  static constexpr bool __fixed_agent = requires { requires __signature_query<_Child>::__fixed_agent; };
+};
+
 template <>
 struct __impls_for<then_t> : __then_impls<set_value_t> {};
 template <>

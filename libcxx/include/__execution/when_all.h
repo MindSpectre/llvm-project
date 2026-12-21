@@ -129,7 +129,7 @@ _LIBCPP_HIDE_FROM_ABI consteval auto __when_all_signatures(_Sigs... __sigs) {
   }
 }
 
-template <class _Child, class _Tag>
+template <size_t _Index, class _Child, class _Tag>
 struct __when_all_source {
   template <class... _Envs>
   using __domain = decltype(execution::__compl_domain<_Tag>(
@@ -175,7 +175,7 @@ struct __when_all_attrs {
     auto __collect = []<size_t _Index, class _Child, class... _Sigs>(completion_signatures<_Sigs...>) {
       auto __select = []<class _Sig>(_Sig* __sig) {
         using _Channel        = typename __signature_traits<_Sig>::__tag;
-        using _Source         = __when_all_source<_Child, _Channel>;
+        using _Source         = __when_all_source<_Index, _Child, _Channel>;
         constexpr bool __last = _Index + 1 == sizeof...(_Children);
         // For errors and stops, a different child may already have
         // selected the outcome before this channel delivers it.
@@ -221,15 +221,30 @@ struct __when_all_attrs {
     return {};
   }
 
-  template <class _Source>
-  static auto __single(__when_all_pack<__when_all_source<_Last, _Source>>) -> _Source;
+  template <class _Tag>
+  using __last_source = __when_all_source<sizeof...(_Children) - 1, _Last, _Tag>;
+
+  // The run_loop schedule sender uses the same scheduler for all of
+  // its channels. Keep the child index even for equal sender types.
+  using _Attrs = remove_cvref_t<env_of_t<_Last>>;
+  template <class _Source, class... _Others>
+    requires(sizeof...(_Others) == 0 ||
+             requires { requires same_as<typename _Attrs::__all_completions_on_self, _Attrs>; })
+  static auto __single(__when_all_pack<__last_source<_Source>, __last_source<_Others>...>) -> _Source;
 
   template <__completion_tag _Tag, class... _Envs, class _Source = decltype(__single(__sources<_Tag, _Envs...>()))>
-  _LIBCPP_HIDE_FROM_ABI constexpr auto query(get_completion_scheduler_t<_Tag>, _Envs&&... __envs) const noexcept
-      -> decltype(execution::get_completion_scheduler<_Source>(
-          __attrs_.__env_, __when_all_env<_Envs&&>{{}, {std::forward<_Envs>(__envs)}}...)) {
-    return execution::get_completion_scheduler<_Source>(
-        __attrs_.__env_, __when_all_env<_Envs&&>{{}, {std::forward<_Envs>(__envs)}}...);
+    requires requires(const __when_all_attrs& __self) {
+      {
+        auto(execution::get_completion_scheduler<_Source>(
+            __self.__attrs_.__env_, std::declval<__when_all_env<_Envs&&>>()...))
+      } noexcept;
+    }
+  _LIBCPP_HIDE_FROM_ABI constexpr auto query(get_completion_scheduler_t<_Tag>, _Envs&&... __envs) const noexcept {
+    // The operation provides a stoppable token. Materialize the scheduler
+    // before the temporary child environment and its stop source expire.
+    inplace_stop_source __source;
+    return auto(execution::get_completion_scheduler<_Source>(
+        __attrs_.__env_, __when_all_env<_Envs&&>{{__source.get_token()}, {std::forward<_Envs>(__envs)}}...));
   }
 };
 

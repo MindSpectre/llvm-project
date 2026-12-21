@@ -155,6 +155,21 @@ struct Invalid {
 
 static_assert(!ex::sender_in<decltype(Invalid{} | ex::into_variant), ex::env<>>);
 
+// CHECK-TYPES also requires decay-copyable arguments on the error channel.
+struct ErrorRef {
+  using sender_concept = ex::sender_tag;
+
+  template <class, class...>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_error_t(std::unique_ptr<int>&)>{};
+  }
+};
+
+using InvalidError = decltype(ErrorRef{} | ex::into_variant);
+static_assert(ex::sender_in<ErrorRef>);
+static_assert(!ex::sender_in<InvalidError>);
+static_assert(!ex::sender_in<InvalidError, ex::env<>>);
+
 #ifndef TEST_HAS_NO_EXCEPTIONS
 struct ThrowOnCopy {
   ThrowOnCopy() = default;

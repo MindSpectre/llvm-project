@@ -95,6 +95,41 @@ constexpr bool test_continuations() {
   return true;
 }
 
+struct ExplicitCopy {
+  int value;
+  constexpr explicit ExplicitCopy(int n) : value(n) {}
+  constexpr explicit ExplicitCopy(const ExplicitCopy&) = default;
+  constexpr ExplicitCopy(ExplicitCopy&&)               = default;
+  constexpr int operator()(int n) const noexcept { return value + n; }
+};
+
+struct ExplicitCopySender {
+  using sender_concept = ex::sender_tag;
+
+  constexpr ExplicitCopySender()                                   = default;
+  constexpr explicit ExplicitCopySender(const ExplicitCopySender&) = default;
+  constexpr ExplicitCopySender(ExplicitCopySender&&)               = default;
+
+  template <class>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t(int)>{};
+  }
+
+  constexpr auto connect(auto rcvr) const { return ex::connect(ex::just(1), std::move(rcvr)); }
+};
+
+constexpr bool test_explicit_copy() {
+  ExplicitCopySender child;
+  ExplicitCopy fn(41);
+  auto sender = ex::then(child, fn);
+  fn.value    = 0;
+  int result  = 0;
+  auto op     = ex::connect(std::move(sender), Receiver{result});
+  ex::start(op);
+  assert(result == 42);
+  return true;
+}
+
 struct Data {
   int number;
 };
@@ -218,6 +253,8 @@ void test_exceptions() {
 int main(int, char**) {
   static_assert(test_continuations());
   test_continuations();
+  static_assert(test_explicit_copy());
+  test_explicit_copy();
   static_assert(test_const_prvalue());
   test_const_prvalue();
   static_assert(test_references());

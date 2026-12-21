@@ -260,7 +260,7 @@ _LIBCPP_HIDE_FROM_ABI constexpr auto __make_sender(_Tag __tag, _Data&& __data = 
   static_assert(__movable_value<_Data>);
   static_assert((sender<_Child> && ...));
   static_assert(sender_in<_Sender> || dependent_sender<_Sender>);
-  return _Sender{{{{std::move(__tag)}, {std::forward<_Data>(__data)}, {std::forward<_Child>(__child)}...}}};
+  return _Sender{{{{std::move(__tag)}, {auto(std::forward<_Data>(__data))}, {auto(std::forward<_Child>(__child))}...}}};
 }
 
 struct __not_a_sender {

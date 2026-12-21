@@ -13,12 +13,15 @@
 #include <__concepts/same_as.h>
 #include <__config>
 #include <__execution/class_type.h>
+#include <__execution/product_type.h>
 #include <__execution/sender.h>
 #include <__type_traits/decay.h>
 #include <__type_traits/is_constructible.h>
 #include <__type_traits/is_nothrow_constructible.h>
 #include <__type_traits/remove_cvref.h>
+#include <__utility/declval.h>
 #include <__utility/forward.h>
+#include <__utility/forward_like.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -87,6 +90,30 @@ struct sender_adaptor_closure {
         std::forward<_Left>(__left), std::forward<_Right>(__right));
   }
 };
+
+// The adaptor is a stateless customization point object. Forward its bound
+// arguments with the cvref qualifications of the closure.
+template <class _Tag, class... _Args>
+struct __bound_sender_adaptor : sender_adaptor_closure<__bound_sender_adaptor<_Tag, _Args...>> {
+  __product_type<_Args...> __args_;
+
+  template <class _Self, sender _Sndr>
+    requires requires(_Sndr&& __sndr, _Args&... __args) {
+      _Tag()(std::forward<_Sndr>(__sndr), std::forward_like<_Self>(__args)...);
+    }
+  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) operator()(this _Self&& __self, _Sndr&& __sndr) noexcept(
+      noexcept(_Tag()(std::forward<_Sndr>(__sndr), std::forward_like<_Self>(std::declval<_Args&>())...))) {
+    auto& [... __args] = __self.__args_;
+    return _Tag()(std::forward<_Sndr>(__sndr), std::forward_like<_Self>(__args)...);
+  }
+};
+
+template <class _Tag, class... _Args>
+  requires(is_constructible_v<decay_t<_Args>, _Args> && ...)
+_LIBCPP_HIDE_FROM_ABI constexpr auto
+__bind_sender(_Args&&... __args) noexcept((is_nothrow_constructible_v<decay_t<_Args>, _Args> && ...)) {
+  return __bound_sender_adaptor<_Tag, decay_t<_Args>...>{{}, {{{auto(std::forward<_Args>(__args))}...}}};
+}
 
 } // namespace execution
 

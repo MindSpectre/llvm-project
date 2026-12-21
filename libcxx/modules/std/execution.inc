@@ -143,6 +143,12 @@ export namespace std::execution {
 
   // [exec.adapt], sender adaptors
   using std::execution::sender_adaptor_closure;
+  using std::execution::then;
+  using std::execution::then_t;
+  using std::execution::upon_error;
+  using std::execution::upon_error_t;
+  using std::execution::upon_stopped;
+  using std::execution::upon_stopped_t;
 
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;

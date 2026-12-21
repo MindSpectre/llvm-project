@@ -170,6 +170,14 @@ namespace std::execution {
   template<class-type D>
     struct sender_adaptor_closure {};
 
+  struct then_t { unspecified };
+  struct upon_error_t { unspecified };
+  struct upon_stopped_t { unspecified };
+
+  inline constexpr then_t then{};
+  inline constexpr upon_error_t upon_error{};
+  inline constexpr upon_stopped_t upon_stopped{};
+
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
     struct completion_signatures;
@@ -268,6 +276,7 @@ namespace std {
 #    include <__execution/sender.h>
 #    include <__execution/sender_adaptor_closure.h>
 #    include <__execution/sender_env.h>
+#    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/with_awaitable_senders.h>
 #  endif

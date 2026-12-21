@@ -124,6 +124,26 @@ struct __unique_types<__type_list<_Seen...>> {
 template <template <class...> class _Collector, class... _Ts>
 using __unique_types_t = typename __unique_types<__type_list<>, _Ts...>::template __apply<_Collector>;
 
+// Concatenate sets of signatures, preserving the first occurrence of each signature.
+_LIBCPP_HIDE_FROM_ABI consteval auto __concat_signatures() { return completion_signatures<>{}; }
+
+template <class... _Sigs, class... _Sets>
+_LIBCPP_HIDE_FROM_ABI consteval auto __concat_signatures(completion_signatures<_Sigs...>, _Sets... __rest) {
+  if constexpr (sizeof...(_Sets) == 0)
+    return __unique_types_t<completion_signatures, _Sigs...>{};
+  else
+    return []<class... _Next>(completion_signatures<_Next...>, auto... __tail) {
+      return execution::__concat_signatures(completion_signatures<_Sigs..., _Next...>{}, __tail...);
+    }(__rest...);
+}
+
+// Each signature maps to zero or more completions. Evaluate the mapping so
+// errors from the child or the adaptor propagate during constant evaluation.
+template <class... _Sigs, class _Fn>
+_LIBCPP_HIDE_FROM_ABI consteval auto __map_signatures(completion_signatures<_Sigs...>, _Fn __fn) {
+  return execution::__concat_signatures(__fn(static_cast<_Sigs*>(nullptr))...);
+}
+
 } // namespace execution
 
 _LIBCPP_END_NAMESPACE_STD

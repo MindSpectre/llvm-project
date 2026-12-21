@@ -394,6 +394,7 @@ set(files
   __execution/sender.h
   __execution/sender_adaptor_closure.h
   __execution/sender_env.h
+  __execution/then.h
   __execution/try_eval.h
   __execution/with_awaitable_senders.h
   __expected/bad_expected_access.h

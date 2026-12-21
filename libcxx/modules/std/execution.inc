@@ -138,6 +138,10 @@ export namespace std::execution {
   using std::execution::completion_signatures;
   using std::execution::dependent_sender_error;
 
+  // [exec.scope.concepts], execution scope concepts
+  using std::execution::scope_association;
+  using std::execution::scope_token;
+
   // [exec.prop], properties
   using std::execution::prop;
 

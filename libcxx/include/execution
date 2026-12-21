@@ -164,6 +164,13 @@ namespace std::execution {
 
   struct dependent_sender_error : exception {};
 
+  // [exec.scope.concepts], execution scope concepts (since C++26)
+  template<class Assoc>
+    concept scope_association = see below;
+
+  template<class Token>
+    concept scope_token = see below;
+
   // [exec.prop], properties (since C++26)
   template<class QueryTag, class ValueType>
     struct prop;
@@ -227,6 +234,7 @@ namespace std {
 #    include <__execution/receiver.h>
 #    include <__execution/scheduler.h>
 #    include <__execution/scheduler_queries.h>
+#    include <__execution/scope_concepts.h>
 #    include <__execution/sender.h>
 #  endif
 

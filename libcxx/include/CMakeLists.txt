@@ -383,6 +383,7 @@ set(files
   __execution/receiver.h
   __execution/scheduler.h
   __execution/scheduler_queries.h
+  __execution/scope_concepts.h
   __execution/sender.h
   __expected/bad_expected_access.h
   __expected/expected.h

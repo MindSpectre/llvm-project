@@ -381,6 +381,7 @@ set(files
   __execution/execution_policies.h
   __execution/get_completion_signatures.h
   __execution/is_execution_policy.h
+  __execution/just.h
   __execution/operation_state.h
   __execution/product_type.h
   __execution/queries.h

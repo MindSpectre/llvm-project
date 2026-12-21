@@ -129,7 +129,13 @@ export namespace std::execution {
   using std::execution::connect_result_t;
   using std::execution::connect_t;
 
-  // [exec.schedule], schedule senders
+  // [exec.factories], sender factories
+  using std::execution::just;
+  using std::execution::just_error;
+  using std::execution::just_error_t;
+  using std::execution::just_stopped;
+  using std::execution::just_stopped_t;
+  using std::execution::just_t;
   using std::execution::schedule;
   using std::execution::schedule_result_t;
   using std::execution::schedule_t;

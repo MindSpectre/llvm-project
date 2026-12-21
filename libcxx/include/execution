@@ -151,8 +151,15 @@ namespace std::execution {
   template<class Sndr, class Rcvr>
     using connect_result_t = decltype(connect(declval<Sndr>(), declval<Rcvr>()));
 
-  // [exec.schedule], schedule senders (since C++26)
+  // [exec.factories], sender factories (since C++26)
+  struct just_t { unspecified };
+  struct just_error_t { unspecified };
+  struct just_stopped_t { unspecified };
   struct schedule_t { unspecified };
+
+  inline constexpr just_t just{};
+  inline constexpr just_error_t just_error{};
+  inline constexpr just_stopped_t just_stopped{};
   inline constexpr schedule_t schedule{};
 
   template<scheduler Sch>
@@ -247,6 +254,7 @@ namespace std {
 #    include <__execution/domain.h>
 #    include <__execution/env.h>
 #    include <__execution/get_completion_signatures.h>
+#    include <__execution/just.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/product_type.h>
 #    include <__execution/queries.h>

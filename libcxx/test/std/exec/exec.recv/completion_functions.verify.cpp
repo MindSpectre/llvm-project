@@ -27,11 +27,13 @@ struct NonVoid {
   int set_stopped() noexcept;
 };
 
+// Unevaluated calls still have to satisfy the mandates.
+using Value   = decltype(ex::set_value(Throwing{}));    // expected-error@*:* {{set_value must be noexcept}}
+using Error   = decltype(ex::set_error(Throwing{}, 0)); // expected-error@*:* {{set_error must be noexcept}}
+using Stopped = decltype(ex::set_stopped(Throwing{}));  // expected-error@*:* {{set_stopped must be noexcept}}
+
 void test() {
-  ex::set_value(Throwing{});    // expected-error@*:* {{set_value must be noexcept}}
-  ex::set_error(Throwing{}, 0); // expected-error@*:* {{set_error must be noexcept}}
-  ex::set_stopped(Throwing{});  // expected-error@*:* {{set_stopped must be noexcept}}
-  ex::set_value(NonVoid{});     // expected-error@*:* {{set_value must return void}}
-  ex::set_error(NonVoid{}, 0);  // expected-error@*:* {{set_error must return void}}
-  ex::set_stopped(NonVoid{});   // expected-error@*:* {{set_stopped must return void}}
+  ex::set_value(NonVoid{});    // expected-error@*:* {{set_value must return void}}
+  ex::set_error(NonVoid{}, 0); // expected-error@*:* {{set_error must return void}}
+  ex::set_stopped(NonVoid{});  // expected-error@*:* {{set_stopped must return void}}
 }

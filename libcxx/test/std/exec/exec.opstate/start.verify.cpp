@@ -21,7 +21,10 @@ struct NonVoid {
   int start() noexcept;
 };
 
-void test(Throwing& throwing, NonVoid& non_void) {
-  std::execution::start(throwing); // expected-error@*:* {{start must be noexcept}}
+// Unevaluated calls still have to satisfy the mandates.
+extern Throwing throwing;
+using Started = decltype(std::execution::start(throwing)); // expected-error@*:* {{start must be noexcept}}
+
+void test(NonVoid& non_void) {
   std::execution::start(non_void); // expected-error@*:* {{start must return void}}
 }

@@ -15,7 +15,6 @@
 #include <__type_traits/is_reference.h>
 #include <__type_traits/is_void.h>
 #include <__utility/forward.h>
-#include <__utility/move.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -37,37 +36,40 @@ concept __non_const_rvalue = !is_lvalue_reference_v<_Rcvr> && !is_const_v<_Rcvr>
 struct set_value_t {
   template <__non_const_rvalue _Rcvr, class... _Values>
     requires requires(_Rcvr&& __rcvr, _Values&&... __values) {
-      std::move(__rcvr).set_value(std::forward<_Values>(__values)...);
+      std::forward<_Rcvr>(__rcvr).set_value(std::forward<_Values>(__values)...);
     }
   _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()(_Rcvr&& __rcvr, _Values&&... __values) noexcept {
-    static_assert(
-        noexcept(std::move(__rcvr).set_value(std::forward<_Values>(__values)...)), "set_value must be noexcept");
-    static_assert(is_void_v<decltype(std::move(__rcvr).set_value(std::forward<_Values>(__values)...))>,
+    static_assert(noexcept(std::forward<_Rcvr>(__rcvr).set_value(std::forward<_Values>(__values)...)),
+                  "set_value must be noexcept");
+    static_assert(is_void_v<decltype(std::forward<_Rcvr>(__rcvr).set_value(std::forward<_Values>(__values)...))>,
                   "set_value must return void");
-    std::move(__rcvr).set_value(std::forward<_Values>(__values)...);
+    std::forward<_Rcvr>(__rcvr).set_value(std::forward<_Values>(__values)...);
   }
 };
 
 // [exec.set.error]
 struct set_error_t {
   template <__non_const_rvalue _Rcvr, class _Error>
-    requires requires(_Rcvr&& __rcvr, _Error&& __error) { std::move(__rcvr).set_error(std::forward<_Error>(__error)); }
+    requires requires(_Rcvr&& __rcvr, _Error&& __error) {
+      std::forward<_Rcvr>(__rcvr).set_error(std::forward<_Error>(__error));
+    }
   _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()(_Rcvr&& __rcvr, _Error&& __error) noexcept {
-    static_assert(noexcept(std::move(__rcvr).set_error(std::forward<_Error>(__error))), "set_error must be noexcept");
     static_assert(
-        is_void_v<decltype(std::move(__rcvr).set_error(std::forward<_Error>(__error)))>, "set_error must return void");
-    std::move(__rcvr).set_error(std::forward<_Error>(__error));
+        noexcept(std::forward<_Rcvr>(__rcvr).set_error(std::forward<_Error>(__error))), "set_error must be noexcept");
+    static_assert(is_void_v<decltype(std::forward<_Rcvr>(__rcvr).set_error(std::forward<_Error>(__error)))>,
+                  "set_error must return void");
+    std::forward<_Rcvr>(__rcvr).set_error(std::forward<_Error>(__error));
   }
 };
 
 // [exec.set.stopped]
 struct set_stopped_t {
   template <__non_const_rvalue _Rcvr>
-    requires requires(_Rcvr&& __rcvr) { std::move(__rcvr).set_stopped(); }
+    requires requires(_Rcvr&& __rcvr) { std::forward<_Rcvr>(__rcvr).set_stopped(); }
   _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()(_Rcvr&& __rcvr) noexcept {
-    static_assert(noexcept(std::move(__rcvr).set_stopped()), "set_stopped must be noexcept");
-    static_assert(is_void_v<decltype(std::move(__rcvr).set_stopped())>, "set_stopped must return void");
-    std::move(__rcvr).set_stopped();
+    static_assert(noexcept(std::forward<_Rcvr>(__rcvr).set_stopped()), "set_stopped must be noexcept");
+    static_assert(is_void_v<decltype(std::forward<_Rcvr>(__rcvr).set_stopped())>, "set_stopped must return void");
+    std::forward<_Rcvr>(__rcvr).set_stopped();
   }
 };
 

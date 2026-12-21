@@ -41,6 +41,10 @@ Stop tokens, PSTL, feature-test claims and stable ABI lists are unchanged.
   recursive checks. The sender awaiter owns the operation, stores a value or
   exception before resuming, and routes stopped completion through
   `unhandled_stopped()`. Resumption can destroy the awaiter immediately.
+  The receiver environment borrows references returned by the promise's
+  `get_env()` and owns prvalues, including immovable ones. A forwarding query
+  can therefore return a reference into an owned environment for as long as
+  the receiver environment lives.
 
 ## Verification
 
@@ -55,7 +59,8 @@ GCC 16.2.1 used the same installed libc++ headers.
 | Header and module integration | 9 selected header checks passed. Clang accepted three `import std` clients in syntax checks |
 | Both compilers, syntax only | 33 positive execution tests, individual installed `__execution` headers with exceptions disabled, and a scheduler client with threads disabled via a configuration overlay |
 
-Both compilers ran three additional clients with exceptions on and off.
+The four supplemental sanitizer clients were local probes. Both compilers
+ran the first three with exceptions on and off.
 They exercised 100 cross-thread pipelines with 50 stop requests, 60 receivers
 that destroyed the enclosing operation through two basic senders, and 100
 coroutines that resumed on the loop thread and then awaited a sender

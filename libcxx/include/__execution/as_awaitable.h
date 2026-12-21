@@ -67,18 +67,18 @@ _LIBCPP_HIDE_FROM_ABI exception_ptr __as_except_ptr(_Error&& __err) {
 // [exec.as.awaitable]
 template <class _Promise>
 struct __awaitable_env {
-  coroutine_handle<_Promise> __continuation_;
-
-  _LIBCPP_HIDE_FROM_ABI const _Promise& __promise() const noexcept { return __continuation_.promise(); }
+  // A query may return a reference into the environment. Borrow references
+  // and construct prvalues in place, even if they are immovable.
+  env_of_t<_Promise> __env_;
 
   // Invoke the query object on the promise's environment. A forwarding query
   // need not be implemented by a member of that environment.
   template <class _Tag, class... _Args>
     requires(std::forwarding_query(remove_cvref_t<_Tag>()))
   _LIBCPP_HIDE_FROM_ABI auto query(_Tag&& __tag, _Args&&... __args) const
-      noexcept(noexcept(std::forward<_Tag>(__tag)(execution::get_env(__promise()), std::forward<_Args>(__args)...)))
-          -> decltype(std::forward<_Tag>(__tag)(execution::get_env(__promise()), std::forward<_Args>(__args)...)) {
-    return std::forward<_Tag>(__tag)(execution::get_env(__promise()), std::forward<_Args>(__args)...);
+      noexcept(noexcept(std::forward<_Tag>(__tag)(__env_, std::forward<_Args>(__args)...)))
+          -> decltype(std::forward<_Tag>(__tag)(__env_, std::forward<_Args>(__args)...)) {
+    return std::forward<_Tag>(__tag)(__env_, std::forward<_Args>(__args)...);
   }
 };
 
@@ -93,7 +93,9 @@ struct __awaitable_receiver {
   _Storage* __result_;
   coroutine_handle<_Promise> __continuation_;
 
-  _LIBCPP_HIDE_FROM_ABI __awaitable_env<_Promise> get_env() const noexcept { return {__continuation_}; }
+  _LIBCPP_HIDE_FROM_ABI __awaitable_env<_Promise> get_env() const noexcept {
+    return {execution::get_env(__continuation_.promise())};
+  }
 
   template <class _Fn>
   _LIBCPP_HIDE_FROM_ABI void __complete(_Fn __store) noexcept {

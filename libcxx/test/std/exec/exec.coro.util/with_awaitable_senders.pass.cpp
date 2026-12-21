@@ -47,11 +47,12 @@ struct Query : std::forwarding_query_t {
   }
 };
 
-struct Task {
+template <class EnvResult>
+struct BasicTask {
   struct promise_type : ex::with_awaitable_senders<promise_type> {
     Env env{42};
-    const Env& get_env() const noexcept { return env; }
-    Task get_return_object() noexcept { return {std::coroutine_handle<promise_type>::from_promise(*this)}; }
+    EnvResult get_env() const noexcept { return env; }
+    BasicTask get_return_object() noexcept { return {std::coroutine_handle<promise_type>::from_promise(*this)}; }
     std::suspend_always initial_suspend() const noexcept { return {}; }
     std::suspend_always final_suspend() const noexcept { return {}; }
     void return_void() const noexcept {}
@@ -59,8 +60,10 @@ struct Task {
   };
 
   std::coroutine_handle<promise_type> handle;
-  ~Task() { handle.destroy(); }
+  ~BasicTask() { handle.destroy(); }
 };
+
+using Task = BasicTask<const Env&>;
 
 template <class P>
 concept AcceptsUntyped = requires(P& p) { p.set_continuation(std::coroutine_handle<>{}); };
@@ -139,6 +142,30 @@ struct Adapt {
   };
   Attrs get_env() const noexcept { return {}; }
 };
+
+struct OwnedEnv : Env {
+  static inline int live = 0;
+
+  OwnedEnv(const Env& env) noexcept : Env(env) { ++live; }
+  OwnedEnv(const OwnedEnv&) = delete;
+  ~OwnedEnv() { --live; }
+};
+
+BasicTask<OwnedEnv> owned_env() {
+  co_await send<ex::set_value_t()>([](auto&& r) {
+    {
+      const auto env = ex::get_env(r);
+      assert(OwnedEnv::live == 1);
+      decltype(auto) value = env.query(Query{}, 7);
+      static_assert(std::same_as<decltype(value), const int&>);
+      assert(OwnedEnv::live == 1);
+      assert(&value == &env.query(Query{}, 7));
+      assert(value == 42);
+    }
+    assert(OwnedEnv::live == 0);
+    ex::set_value(std::move(r));
+  });
+}
 
 Task values(Pending& pending, int& count) {
   co_await std::suspend_never{};
@@ -243,6 +270,10 @@ Task stopped() {
 }
 
 int main(int, char**) {
+  auto owned = owned_env();
+  owned.handle.resume();
+  assert(owned.handle.done());
+
   Pending pending;
   int count = 0;
   auto task = values(pending, count);

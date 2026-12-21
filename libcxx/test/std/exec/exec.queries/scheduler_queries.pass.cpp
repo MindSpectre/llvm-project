@@ -50,6 +50,19 @@ struct Linked : Scheduler {
   constexpr const Linked& query(Value) const noexcept { return next ? *next : *this; }
 };
 
+struct Borrowed : Scheduler {
+  using Scheduler::query;
+  Sender schedule() const& noexcept;
+  Sender schedule() && = delete;
+  const Borrowed* next;
+  constexpr const Borrowed& query(Value) const noexcept { return next ? *next : *this; }
+};
+
+struct BorrowedAttributes {
+  Borrowed& sch;
+  constexpr Borrowed& query(Value) const noexcept { return sch; }
+};
+
 struct Temporary {
   constexpr Linked query(ex::get_scheduler_t) const noexcept { return {{9}, nullptr}; }
 };
@@ -129,6 +142,13 @@ constexpr bool test() {
   Linked first{{2}, &last};
   ex::prop borrowed{ex::get_scheduler, first};
   assert(&ex::get_scheduler(borrowed) == &last);
+
+  // The second query adds const. Copying would lose the identity of the
+  // result and produce a type that cannot be scheduled as an rvalue.
+  Borrowed tail{{3}, nullptr};
+  Borrowed head{{4}, &tail};
+  static_assert(ex::scheduler<const Borrowed&> && !ex::scheduler<Borrowed>);
+  assert(&Value{}(BorrowedAttributes{head}) == &tail);
 
   Attributes attrs{{7}};
   int x           = 10;

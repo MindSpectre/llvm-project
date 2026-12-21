@@ -58,6 +58,8 @@ concept scheduler =
     derived_from<typename remove_cvref_t<_Sch>::scheduler_concept, scheduler_tag> && __queryable<_Sch> &&
     requires(_Sch&& __sch, const remove_reference_t<_Sch>& __csch, const get_forward_progress_guarantee_t& __tag) {
       { std::forward<_Sch>(__sch).schedule() } -> sender;
+      // The progress query takes the named scheduler as an lvalue.
+      { __sch.schedule() } -> sender;
       { __csch.query(__tag) } -> same_as<forward_progress_guarantee>;
     } && equality_comparable<remove_cvref_t<_Sch>> && copyable<remove_cvref_t<_Sch>>;
 

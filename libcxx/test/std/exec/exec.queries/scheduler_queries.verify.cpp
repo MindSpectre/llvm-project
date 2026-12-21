@@ -30,6 +30,13 @@ struct LvalueOnly : Scheduler {
   Sender schedule() & noexcept;
 };
 
+struct Temporary {
+  struct Wrapper {
+    LvalueOnly& query(ex::get_completion_scheduler_t<ex::set_value_t>) const noexcept;
+  };
+  Wrapper query(ex::get_scheduler_t) const noexcept;
+};
+
 struct Domain {
   Domain();
 };
@@ -52,6 +59,7 @@ struct BadResult {
 };
 
 void test() {
+  ex::get_scheduler(Temporary{}); // expected-error@*:* {{get_scheduler must return a scheduler}}
   LvalueOnly sch;
   // The fallback copies its argument, so the result must also be a scheduler as an rvalue.
   ex::get_completion_scheduler<ex::set_error_t>(

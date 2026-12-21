@@ -74,6 +74,9 @@ struct NoCopy : Scheduler {
 struct MutableOnly : Scheduler {
   ex::forward_progress_guarantee query(ex::get_forward_progress_guarantee_t) noexcept;
 };
+struct RvalueOnly : Scheduler {
+  Sender schedule() && noexcept;
+};
 struct LvalueOnly : Scheduler {
   Sender schedule() & noexcept;
 };
@@ -87,6 +90,7 @@ static_assert(!ex::scheduler<BadProgress>);
 static_assert(!ex::scheduler<NoEquality>);
 static_assert(!ex::scheduler<NoCopy>);
 static_assert(!ex::scheduler<MutableOnly>);
+static_assert(!ex::scheduler<RvalueOnly>);
 static_assert(!ex::scheduler<LvalueOnly>);
 static_assert(ex::scheduler<LvalueOnly&>);
 static_assert(!HasScheduleResult<NoTag>);

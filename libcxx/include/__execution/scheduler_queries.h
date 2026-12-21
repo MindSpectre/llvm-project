@@ -17,6 +17,7 @@
 #include <__execution/queries.h>
 #include <__execution/scheduler.h>
 #include <__memory/addressof.h>
+#include <__type_traits/common_reference.h>
 #include <__type_traits/is_reference.h>
 #include <__type_traits/remove_cvref.h>
 #include <__type_traits/remove_reference.h>
@@ -128,12 +129,14 @@ _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) __recurse_query(_Sch&& __sch, _En
         return execution::__recurse_query<_Next>(std::forward<_Next>(__next), std::forward<_Envs>(__envs)...);
       else
         return auto(execution::__recurse_query<_Next>(std::forward<_Next>(__next), std::forward<_Envs>(__envs)...));
-    } else if constexpr (is_reference_v<_Sch> && same_as<_Sch, _Next>) {
-      auto* __current = std::addressof(__sch);
+    } else if constexpr (is_reference_v<_Sch> && is_reference_v<_Next>) {
+      // The value query can add const to a borrowed scheduler.
+      using _Ref                          = common_reference_t<_Sch, _Next>;
+      remove_reference_t<_Ref>* __current = std::addressof(__sch);
       while (true) {
         auto&& __next = execution::__try_query(*__current, __tag, std::forward<_Envs>(__envs)...);
         if (*__current == __next)
-          return static_cast<_Sch>(*__current);
+          return static_cast<_Ref>(*__current);
         __current = std::addressof(__next);
       }
     } else {
@@ -215,10 +218,14 @@ struct get_scheduler_t {
     static_assert(noexcept(__env.query(*this)), "get_scheduler must be noexcept");
     // A scheduler obtained by value can answer the completion query with a
     // reference to itself. Materialize that result before the scheduler dies.
-    if constexpr (is_reference_v<decltype(__env.query(*this))>)
+    if constexpr (is_reference_v<decltype(__env.query(*this))>) {
       return execution::get_completion_scheduler<set_value_t>(__env.query(*this), __hide_scheduler{__env});
-    else
+    } else {
+      using _Sch =
+          decltype(execution::get_completion_scheduler<set_value_t>(__env.query(*this), __hide_scheduler{__env}));
+      static_assert(scheduler<remove_cvref_t<_Sch>>, "get_scheduler must return a scheduler");
       return auto(execution::get_completion_scheduler<set_value_t>(__env.query(*this), __hide_scheduler{__env}));
+    }
   }
 };
 

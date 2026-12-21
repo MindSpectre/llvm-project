@@ -30,6 +30,9 @@
 #  pragma GCC system_header
 #endif
 
+_LIBCPP_PUSH_MACROS
+#include <__undef_macros>
+
 #if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
 
 _LIBCPP_BEGIN_NAMESPACE_STD
@@ -79,5 +82,7 @@ concept scope_token = copyable<_Token> && requires(const _Token __token) {
 _LIBCPP_END_NAMESPACE_STD
 
 #endif // _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+
+_LIBCPP_POP_MACROS
 
 #endif // _LIBCPP___EXECUTION_SCOPE_CONCEPTS_H

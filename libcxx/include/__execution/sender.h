@@ -27,7 +27,6 @@
 #include <__utility/declval.h>
 #include <__utility/forward.h>
 #include <__utility/integer_sequence.h>
-#include <__utility/priority_tag.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -58,26 +57,30 @@ concept sender = enable_sender<remove_cvref_t<_Sndr>> && requires(const remove_c
 
 // tuple_size alone determines the binding count for tuple-like types. Check
 // that every get<I> can initialize its binding before deducing the tag.
-template <class _Sndr, size_t _Index>
-auto __sender_element(__priority_tag<1>) -> decltype(std::declval<_Sndr>().template get<_Index>());
-
-template <class _Sndr, size_t _Index>
-auto __sender_element(__priority_tag<0>) -> decltype(get<_Index>(std::declval<_Sndr>()));
-
 template <class _Result, class _Element>
 concept __binds_to = is_convertible_v<_Result, _If<is_lvalue_reference_v<_Result>, _Element&, _Element&&>>;
 
 template <class _Sndr, size_t _Index>
-concept __has_sender_element = requires {
-  typename tuple_element<_Index, remove_cvref_t<_Sndr>>::type;
-  {
-    execution::__sender_element<_Sndr, _Index>(__priority_tag<1>())
-  } -> __binds_to<tuple_element_t<_Index, remove_reference_t<_Sndr>>>;
-};
+_LIBCPP_HIDE_FROM_ABI consteval bool __has_sender_element() {
+  if constexpr (!requires { typename tuple_element<_Index, remove_cvref_t<_Sndr>>::type; }) {
+    return false;
+  } else {
+    using _Element = tuple_element_t<_Index, remove_reference_t<_Sndr>>;
+    // A member get suppresses ADL even when its result cannot bind to the element.
+    if constexpr (requires { std::declval<_Sndr>().template get<_Index>(); })
+      return requires {
+        { std::declval<_Sndr>().template get<_Index>() } -> __binds_to<_Element>;
+      };
+    else
+      return requires {
+        { get<_Index>(std::declval<_Sndr>()) } -> __binds_to<_Element>;
+      };
+  }
+}
 
 template <class _Sndr, size_t... _Is>
 _LIBCPP_HIDE_FROM_ABI consteval bool __can_bind_sender(index_sequence<_Is...>) {
-  return (__has_sender_element<_Sndr, _Is> && ...);
+  return (__has_sender_element<_Sndr, _Is>() && ...);
 }
 
 template <class _Sndr>

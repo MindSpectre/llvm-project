@@ -113,6 +113,11 @@ template <class Result>
 struct TupleSender : Sender {
   template <std::size_t>
   Result get() const;
+
+  template <std::size_t>
+  friend auto get(TupleSender) {
+    static_assert(false, "a member get must suppress ADL even if its result cannot initialize a binding");
+  }
 };
 
 template <class T>

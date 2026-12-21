@@ -161,20 +161,25 @@ concept __can_adapt_for_await_completion = requires(_Sndr&& __s) {
   execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s));
 };
 
-// Model the adapted expression without evaluating it. The actual call must
-// also consume the result before the adaptor and its environment are destroyed.
+// Preserve prvalues for a member with a by-value explicit object parameter.
+// At run time the environment must also outlive that member invocation.
 template <class _Sndr>
   requires __can_adapt_for_await_completion<_Sndr>
-auto __adapt_for_await_completion(_Sndr&& __s) noexcept(
-    noexcept(execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s))))
-    -> decltype(execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s)));
+auto __adapt_for_await_completion() noexcept(
+    noexcept(execution::get_await_completion_adaptor(execution::get_env(std::declval<_Sndr>()))(std::declval<_Sndr>())))
+    -> decltype(execution::get_await_completion_adaptor(execution::get_env(std::declval<_Sndr>()))(
+        std::declval<_Sndr>()));
 
 template <class _Sndr>
-_Sndr&& __adapt_for_await_completion(_Sndr&& __s) noexcept;
+_Sndr __adapt_for_await_completion() noexcept;
 
 struct as_awaitable_t {
 private:
   enum class __kind { __direct, __adapted, __identity, __sender, __invalid };
+
+  template <class _Expr, class _Promise>
+  using __transformed =
+      decltype(execution::transform_sender(std::declval<_Expr>(), execution::get_env(std::declval<_Promise&>())));
 
   // Probe each candidate only after ruling out all higher-priority ones.
   template <class _Expr, class _Promise>
@@ -184,9 +189,11 @@ private:
     } else if constexpr (!__single_sender<_Expr, env_of_t<_Promise>>) {
       return __kind::__identity;
     } else {
-      using _Adapted = decltype(execution::__adapt_for_await_completion(
-          execution::transform_sender(std::declval<_Expr>(), execution::get_env(std::declval<_Promise&>()))));
-      if constexpr (requires { std::declval<_Adapted>().as_awaitable(std::declval<_Promise&>()); })
+      using _Transformed = __transformed<_Expr, _Promise>;
+      using _Adapted     = decltype(execution::__adapt_for_await_completion<_Transformed>());
+      if constexpr (requires {
+                      execution::__adapt_for_await_completion<_Transformed>().as_awaitable(std::declval<_Promise&>());
+                    })
         return __kind::__adapted;
       else if constexpr (__is_awaitable_after_transform<_Expr, decay_t<_Promise>>)
         return __kind::__identity;
@@ -204,27 +211,27 @@ private:
       return noexcept(std::declval<_Expr>().as_awaitable(std::declval<_Promise&>()));
     else if constexpr (__choice == __kind::__adapted)
       return noexcept(
-          execution::__adapt_for_await_completion(
-              execution::transform_sender(std::declval<_Expr>(), execution::get_env(std::declval<_Promise&>())))
-              .as_awaitable(std::declval<_Promise&>()));
+                 execution::transform_sender(std::declval<_Expr>(), execution::get_env(std::declval<_Promise&>()))) &&
+             noexcept(execution::__adapt_for_await_completion<__transformed<_Expr, _Promise>>().as_awaitable(
+                 std::declval<_Promise&>()));
     else
       return __choice == __kind::__identity;
   }
 
   template <class _Sndr, class _Promise>
-  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __consume(_Sndr&& __s, _Promise& __p) {
-    if constexpr (requires { std::forward<_Sndr>(__s).as_awaitable(__p); })
-      return std::forward<_Sndr>(__s).as_awaitable(__p);
-    else
-      return __sender_awaitable<_Sndr&&, _Promise>{std::forward<_Sndr>(__s), __p};
+  _LIBCPP_HIDE_FROM_ABI static auto __connect(_Sndr&& __s, _Promise& __p) {
+    return __sender_awaitable<_Sndr&&, _Promise>{std::forward<_Sndr>(__s), __p};
   }
 
-  template <class _Sndr, class _Promise>
+  template <__kind _Choice, class _Sndr, class _Promise>
   _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __adapt(_Sndr&& __s, _Promise& __p) {
-    if constexpr (__can_adapt_for_await_completion<_Sndr>)
-      return __consume(execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s)), __p);
+    if constexpr (_Choice == __kind::__adapted)
+      return execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s))
+          .as_awaitable(__p);
+    else if constexpr (__can_adapt_for_await_completion<_Sndr>)
+      return __connect(execution::get_await_completion_adaptor(execution::get_env(__s))(std::forward<_Sndr>(__s)), __p);
     else
-      return __consume(std::forward<_Sndr>(__s), __p);
+      return __connect(std::forward<_Sndr>(__s), __p);
   }
 
 public:
@@ -234,12 +241,16 @@ public:
   operator()(_Expr&& __expr, _Promise& __p) noexcept(__nothrow<_Expr&&, _Promise>()) {
     constexpr auto __choice = __select<_Expr&&, _Promise>();
     if constexpr (__choice == __kind::__direct) {
-      static_assert(__has_as_awaitable<_Expr, _Promise>, "as_awaitable must return an awaitable");
+      using _Awaitable = decltype(std::forward<_Expr>(__expr).as_awaitable(__p));
+      static_assert(__is_awaitable<_Awaitable, decay_t<_Promise>>, "as_awaitable must return an awaitable");
       return std::forward<_Expr>(__expr).as_awaitable(__p);
-    } else if constexpr (__choice == __kind::__adapted || __choice == __kind::__sender) {
-      return __adapt(execution::transform_sender(std::forward<_Expr>(__expr), execution::get_env(__p)), __p);
-    } else {
+    } else if constexpr (__choice == __kind::__identity) {
       return std::forward<_Expr>(__expr);
+    } else if constexpr (__choice == __kind::__adapted &&
+                         !__can_adapt_for_await_completion<__transformed<_Expr&&, _Promise>>) {
+      return execution::transform_sender(std::forward<_Expr>(__expr), execution::get_env(__p)).as_awaitable(__p);
+    } else {
+      return __adapt<__choice>(execution::transform_sender(std::forward<_Expr>(__expr), execution::get_env(__p)), __p);
     }
   }
 };

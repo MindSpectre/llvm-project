@@ -48,6 +48,23 @@ struct ConstPromise {
   Ready as_awaitable(const Promise&) const noexcept { return {3}; }
 };
 
+struct Token {
+  int value;
+};
+
+struct Transform {
+  std::suspend_never await_transform(Token) { return {}; }
+};
+
+struct Custom {
+  Token as_awaitable(Transform&) const noexcept { return {24}; }
+};
+
+// Checking the mandate on this result involves the same as_awaitable call.
+struct Self : Ready {
+  Self as_awaitable(Promise&) const noexcept { return *this; }
+};
+
 struct Sender {
   using sender_concept = ex::sender_tag;
 
@@ -129,6 +146,20 @@ struct Borrowing : Sender {
   }
 };
 
+struct Immovable : Sender {
+  struct Member {
+    Member()         = default;
+    Member(Member&&) = delete;
+    Ready as_awaitable(this Member, Promise&) noexcept { return {29}; }
+  };
+  struct Attrs {
+    auto query(ex::get_await_completion_adaptor_t) const noexcept {
+      return [](Immovable&&) noexcept { return Member{}; };
+    }
+  };
+  Attrs get_env() const noexcept { return {}; }
+};
+
 struct Inapplicable : Awaitable {
   struct Attrs {
     int query(ex::get_await_completion_adaptor_t) const noexcept {
@@ -156,6 +187,11 @@ static_assert(std::same_as<std::invoke_result_t<ex::as_awaitable_t, Inapplicable
 
 int main(int, char**) {
   Promise p;
+  Transform transform;
+  static_assert(std::same_as<decltype(ex::as_awaitable(Custom{}, transform)), Token>);
+  assert(ex::as_awaitable(Custom{}, transform).value == 24);
+  assert(p.await_transform(Self{{25}}).value == 25);
+
   Direct d{{2}};
   static_assert(noexcept(ex::as_awaitable(d, p)));
   static_assert(!noexcept(ex::as_awaitable(std::move(d), p)));
@@ -172,6 +208,8 @@ int main(int, char**) {
   static_assert(noexcept(ex::as_awaitable(Borrowing{{}, &alive}, p)));
   assert(ex::as_awaitable(Borrowing{{}, &alive}, p).value == 23);
   assert(!alive);
+  static_assert(noexcept(ex::as_awaitable(Immovable{}, p)));
+  assert(ex::as_awaitable(Immovable{}, p).value == 29);
   Inapplicable a;
   auto&& identity = ex::as_awaitable(std::move(a), p);
   assert(&identity == &a);

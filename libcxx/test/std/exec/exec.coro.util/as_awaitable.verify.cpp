@@ -11,6 +11,7 @@
 
 // [exec.as.awaitable]
 
+#include <coroutine>
 #include <execution>
 #include <utility>
 
@@ -24,3 +25,14 @@ struct Invalid {
 
 using Result =
     decltype(ex::as_awaitable(Invalid{}, std::declval<Promise&>())); // expected-error@*:* {{must return an awaitable}}
+
+struct Transform {
+  int await_transform(std::suspend_never);
+};
+
+struct Custom {
+  std::suspend_never as_awaitable(Transform&);
+};
+
+using Transformed =
+    decltype(ex::as_awaitable(Custom{}, std::declval<Transform&>())); // expected-error@*:* {{must return an awaitable}}

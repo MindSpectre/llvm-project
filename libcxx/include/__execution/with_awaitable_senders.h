@@ -16,6 +16,7 @@
 #include <__exception/terminate.h>
 #include <__execution/as_awaitable.h>
 #include <__execution/class_type.h>
+#include <__type_traits/invoke.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
 
@@ -30,6 +31,18 @@ _LIBCPP_BEGIN_NAMESPACE_STD
 namespace execution {
 
 // [exec.with.awaitable.senders]
+template <class _Value, class _Promise>
+struct __await_transform_result : invoke_result<as_awaitable_t, _Value&&, _Promise&> {};
+
+// A member customization determines the return type directly. Instantiating
+// the CPO here would recheck its is-awaitable mandate while computing that
+// very concept for a customization returning its own type.
+template <class _Value, class _Promise>
+  requires requires { std::declval<_Value>().as_awaitable(std::declval<_Promise&>()); }
+struct __await_transform_result<_Value, _Promise> {
+  using type = decltype(std::declval<_Value>().as_awaitable(std::declval<_Promise&>()));
+};
+
 template <__class_type _Promise>
 struct with_awaitable_senders {
   template <class _OtherPromise>
@@ -52,8 +65,8 @@ struct with_awaitable_senders {
   }
 
   template <class _Value>
-  _LIBCPP_HIDE_FROM_ABI auto await_transform(_Value&& __value)
-      -> decltype(execution::as_awaitable(std::forward<_Value>(__value), std::declval<_Promise&>())) {
+  _LIBCPP_HIDE_FROM_ABI auto await_transform(_Value&& __value) ->
+      typename __await_transform_result<_Value, _Promise>::type {
     return execution::as_awaitable(std::forward<_Value>(__value), static_cast<_Promise&>(*this));
   }
 

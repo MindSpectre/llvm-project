@@ -126,3 +126,13 @@ static_assert(!ex::__is_awaitable<Undestructible>);
 static_assert(ex::__is_awaitable<Undestructible&>);
 static_assert(!ex::__is_awaitable<BadMember>);
 static_assert(!ex::__is_awaitable<BadAdapter, EnvPromise>);
+
+struct WithSenders : ex::with_awaitable_senders<WithSenders> {};
+struct Self : Awaiter<int, void, WithSenders> {
+  Self as_awaitable(WithSenders&);
+};
+
+// Probing the promise's transformation must not recursively evaluate the
+// is-awaitable mandate for the same type.
+static_assert(ex::__is_awaitable<Self, WithSenders>);
+static_assert(std::same_as<ex::__await_result_t<Self, WithSenders>, int>);

@@ -76,6 +76,9 @@ export namespace std::execution {
   using std::execution::get_env;
   using std::execution::get_env_t;
 
+  // [exec.domain.indeterminate], execution domains
+  using std::execution::indeterminate_domain;
+
   // [exec.domain.default], execution domains
   using std::execution::default_domain;
 
@@ -110,6 +113,12 @@ export namespace std::execution {
   using std::execution::sends_stopped;
   using std::execution::tag_of_t;
   using std::execution::value_types_of_t;
+
+  // [exec.snd.transform], sender transformations
+  using std::execution::transform_sender;
+
+  // [exec.snd.apply], sender algorithm application
+  using std::execution::apply_sender;
 
   // [exec.getcomplsigs], get completion signatures
   using std::execution::completion_signatures_of_t;

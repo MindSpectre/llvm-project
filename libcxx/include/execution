@@ -55,6 +55,10 @@ namespace std::execution {
   template<class T>
     using env_of_t = decltype(get_env(declval<T>()));
 
+  // [exec.domain.indeterminate], execution domains (since C++26)
+  template<class... Domains>
+    struct indeterminate_domain;
+
   // [exec.domain.default], execution domains (since C++26)
   struct default_domain;
 
@@ -122,6 +126,15 @@ namespace std::execution {
 
   template<sender Sndr>
     using tag_of_t = see below;
+
+  // [exec.snd.transform], sender transformations (since C++26)
+  template<sender Sndr, queryable Env>
+    constexpr decltype(auto) transform_sender(Sndr&& sndr, const Env& env) noexcept(see below);
+
+  // [exec.snd.apply], sender algorithm application (since C++26)
+  template<class Domain, class Tag, sender Sndr, class... Args>
+    constexpr decltype(auto) apply_sender(
+      Domain dom, Tag, Sndr&& sndr, Args&&... args) noexcept(see below);
 
   // [exec.getcomplsigs], get completion signatures (since C++26)
   template<class Sndr, class... Env>
@@ -197,6 +210,7 @@ namespace std {
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
 #    include <__execution/default_domain.h>
+#    include <__execution/domain.h>
 #    include <__execution/env.h>
 #    include <__execution/get_completion_signatures.h>
 #    include <__execution/operation_state.h>

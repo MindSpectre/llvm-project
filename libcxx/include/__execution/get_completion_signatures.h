@@ -16,6 +16,7 @@
 #include <__execution/awaitable.h>
 #include <__execution/completion_functions.h>
 #include <__execution/completion_signatures.h>
+#include <__execution/domain.h>
 #include <__execution/env.h>
 #include <__execution/sender.h>
 #include <__fwd/tuple.h>
@@ -26,6 +27,7 @@
 #include <__type_traits/is_void.h>
 #include <__type_traits/remove_reference.h>
 #include <__type_traits/type_identity.h>
+#include <__utility/declval.h>
 #include <__utility/unreachable.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
@@ -70,14 +72,20 @@ _LIBCPP_HIDE_FROM_ABI consteval auto __checked_signatures() {
   }
 }
 
-// TODO: Apply transform_sender when an environment is provided.
 template <class _Sndr, class... _Env>
-using __signature_sender_t = _Sndr;
+struct __signature_sender {
+  using type = _Sndr;
+};
+
+template <class _Sndr, class _Env>
+struct __signature_sender<_Sndr, _Env> {
+  using type = decltype(execution::transform_sender(std::declval<_Sndr>(), std::declval<_Env>()));
+};
 
 template <class _Sndr, class... _Env>
   requires(sizeof...(_Env) <= 1)
 _LIBCPP_HIDE_FROM_ABI consteval auto get_completion_signatures() -> __valid_completion_signatures auto {
-  using _NewSndr = __signature_sender_t<_Sndr, _Env...>;
+  using _NewSndr = typename __signature_sender<_Sndr, _Env...>::type;
   if constexpr (__has_signatures<_NewSndr, _Env...>) {
     return execution::__checked_signatures<_NewSndr, _Env...>();
   } else if constexpr (__has_signatures<_NewSndr>) {

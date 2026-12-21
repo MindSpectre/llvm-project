@@ -1263,6 +1263,7 @@ module std {
     header "__execution/completion_functions.h"
     header "__execution/completion_signatures.h"
     header "__execution/default_domain.h"
+    header "__execution/domain.h"
     header "__execution/env.h"
     header "__execution/execution_policies.h"
     header "__execution/get_completion_signatures.h"

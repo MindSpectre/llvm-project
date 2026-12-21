@@ -36,7 +36,27 @@ export namespace std::execution {
 #endif // _LIBCPP_ENABLE_EXPERIMENTAL
 
 #if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+export namespace std {
+  // [exec.queries], queries
+  using std::forwarding_query;
+  using std::forwarding_query_t;
+  using std::get_allocator;
+  using std::get_allocator_t;
+  using std::get_scheduler_allocator;
+  using std::get_scheduler_allocator_t;
+#  if _LIBCPP_HAS_THREADS
+  using std::get_stop_token;
+  using std::get_stop_token_t;
+  using std::stop_token_of_t;
+#  endif
+} // namespace std
+
 export namespace std::execution {
+  // [exec.get.env], environment query
+  using std::execution::env_of_t;
+  using std::execution::get_env;
+  using std::execution::get_env_t;
+
   // [exec.recv], completion functions
   using std::execution::set_error;
   using std::execution::set_error_t;
@@ -53,5 +73,11 @@ export namespace std::execution {
 
   // [exec.cmplsig], completion signatures
   using std::execution::completion_signatures;
+
+  // [exec.prop], properties
+  using std::execution::prop;
+
+  // [exec.env], environments
+  using std::execution::env;
 } // namespace std::execution
 #endif

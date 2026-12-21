@@ -369,9 +369,11 @@ set(files
   __exception/terminate.h
   __execution/completion_functions.h
   __execution/completion_signatures.h
+  __execution/env.h
   __execution/execution_policies.h
   __execution/is_execution_policy.h
   __execution/operation_state.h
+  __execution/queries.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h

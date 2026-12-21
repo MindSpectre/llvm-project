@@ -2132,8 +2132,10 @@ module std {
 
   module stop_token {
     module atomic_unique_lock     { header "__stop_token/atomic_unique_lock.h" }
+    module concepts               { header "__stop_token/concepts.h" }
     module intrusive_list_view    { header "__stop_token/intrusive_list_view.h" }
     module intrusive_shared_ptr   { header "__stop_token/intrusive_shared_ptr.h" }
+    module never_stop_token       { header "__stop_token/never_stop_token.h" }
     module stop_callback          { header "__stop_token/stop_callback.h" }
     module stop_source            { header "__stop_token/stop_source.h" }
     module stop_state             { header "__stop_token/stop_state.h" }

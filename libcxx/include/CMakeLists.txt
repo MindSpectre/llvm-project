@@ -816,8 +816,10 @@ set(files
   __split_buffer
   __std_mbstate_t.h
   __stop_token/atomic_unique_lock.h
+  __stop_token/concepts.h
   __stop_token/intrusive_list_view.h
   __stop_token/intrusive_shared_ptr.h
+  __stop_token/never_stop_token.h
   __stop_token/stop_callback.h
   __stop_token/stop_source.h
   __stop_token/stop_state.h

@@ -13,6 +13,13 @@
 /*
 
 namespace std {
+  // [stoptoken.concepts], stop token concepts
+  template<class Token>
+    concept stoppable_token = see below;                                 // C++26
+
+  template<class Token>
+    concept unstoppable_token = see below;                               // C++26
+
   // [stoptoken], class stop_token
   class stop_token;
 
@@ -29,6 +36,13 @@ namespace std {
   template<class Callback>
     class stop_callback;
 
+  // [stoptoken.never], class never_stop_token
+  class never_stop_token;                                                // C++26
+
+  template<class T, class CallbackFn>
+    using stop_callback_for_t = T::template callback_type<CallbackFn>;    // C++26
+}
+
 */
 
 #if __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)
@@ -42,6 +56,11 @@ namespace std {
 #      include <__stop_token/stop_callback.h>
 #      include <__stop_token/stop_source.h>
 #      include <__stop_token/stop_token.h>
+#    endif
+
+#    if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+#      include <__stop_token/concepts.h>
+#      include <__stop_token/never_stop_token.h>
 #    endif
 
 #    include <version>

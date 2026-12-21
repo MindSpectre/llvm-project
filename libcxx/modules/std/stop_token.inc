@@ -21,5 +21,16 @@ export namespace std {
 
   // [stopcallback], class template stop_­callback
   using std::stop_callback;
+
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+  // [stoptoken.concepts], stop token concepts
+  using std::stoppable_token;
+  using std::unstoppable_token;
+
+  // [stoptoken.never], class never_stop_token
+  using std::never_stop_token;
+
+  using std::stop_callback_for_t;
+#  endif
 #endif // _LIBCPP_HAS_THREADS
 } // namespace std

@@ -22,8 +22,18 @@
 
 _LIBCPP_BEGIN_NAMESPACE_STD
 
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+template <class _Callback>
+class stop_callback;
+#  endif
+
 class stop_token {
 public:
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+  template <class _Callback>
+  using callback_type = stop_callback<_Callback>;
+#  endif
+
   stop_token() noexcept = default;
 
   stop_token(const stop_token&) noexcept            = default;

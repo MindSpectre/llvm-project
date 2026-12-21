@@ -70,11 +70,14 @@ struct __bulk_range {
   }
 };
 
-template <bool _Chunked>
+struct bulk_t;
+struct bulk_chunked_t;
+
+template <class _Algo>
 struct __bulk_impls : __default_impls {
   _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __chunk_fn(auto& __state) noexcept {
     auto& [__policy, __shape, __fn] = __state;
-    if constexpr (_Chunked)
+    if constexpr (same_as<_Algo, bulk_chunked_t>)
       return (__fn);
     else
       return __bulk_range<decltype(__shape), decltype((__fn))>{__fn};
@@ -120,9 +123,12 @@ struct __bulk_impls : __default_impls {
 
   template <class _Sndr, class... _Envs>
   _LIBCPP_HIDE_FROM_ABI static consteval auto __get_completion_signatures() {
+    // Lowering bulk creates a new bulk_chunked sender that connects its
+    // child as an rvalue even when the original bulk sender is an lvalue.
+    using _Sender = _If<same_as<_Algo, bulk_t>, remove_cvref_t<_Sndr>, _Sndr>;
     return execution::__map_signatures(
-        execution::get_completion_signatures<__child_type<_Sndr>, __fwd_env_t<_Envs>...>(),
-        __signatures<remove_cvref_t<__data_type<_Sndr>>>{});
+        execution::get_completion_signatures<__child_type<_Sender>, __fwd_env_t<_Envs>...>(),
+        __signatures<remove_cvref_t<__data_type<_Sender>>>{});
   }
 
   template <class _Sndr, class... _Envs>
@@ -175,14 +181,14 @@ struct bulk_t : __bulk_adaptor<bulk_t> {
 };
 
 template <>
-struct __impls_for<bulk_chunked_t> : __bulk_impls<true> {};
+struct __impls_for<bulk_chunked_t> : __bulk_impls<bulk_chunked_t> {};
 template <>
-struct __impls_for<bulk_unchunked_t> : __bulk_impls<false> {};
+struct __impls_for<bulk_unchunked_t> : __bulk_impls<bulk_unchunked_t> {};
 
 // Queries before domain transformation see the same per-index invocation
 // as bulk_unchunked.
 template <>
-struct __impls_for<bulk_t> : __bulk_impls<false> {};
+struct __impls_for<bulk_t> : __bulk_impls<bulk_t> {};
 
 template <class _Tag, class _Data, class _Child>
   requires(same_as<_Tag, bulk_t> || same_as<_Tag, bulk_chunked_t> || same_as<_Tag, bulk_unchunked_t>) && requires {

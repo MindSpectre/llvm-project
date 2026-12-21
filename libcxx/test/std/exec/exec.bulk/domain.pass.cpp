@@ -28,8 +28,13 @@ struct Domain {
   static constexpr auto transform_sender(set_value_t, S&& sender, const auto&) {
     auto [tag, data, child]   = std::forward<S>(sender);
     auto& [policy, shape, fn] = data;
-    static_assert(std::same_as<decltype(policy), const ex::sequenced_policy&>);
-    assert(&policy == &ex::seq && shape == 4);
+    if constexpr (std::copy_constructible<ex::sequenced_policy>) {
+      static_assert(std::same_as<decltype(policy), ex::sequenced_policy>);
+    } else {
+      static_assert(std::same_as<decltype(policy), const ex::sequenced_policy&>);
+      assert(&policy == &ex::seq);
+    }
+    assert(shape == 4);
     return ex::then(ex::just(36), [f = std::move(fn), n = shape](int x) noexcept {
       if constexpr (std::same_as<Tag, ex::bulk_chunked_t>) {
         f(0, 2, x);
@@ -79,6 +84,43 @@ template <class S>
 concept CanLower = requires(S s) { ex::bulk.transform_sender(ex::set_value, s, ex::env<>{}); };
 static_assert(!CanLower<decltype(ex::just())>);
 
+struct QualifiedChild {
+  using sender_concept = ex::sender_tag;
+  template <class Self>
+  using Result = std::conditional_t<std::is_lvalue_reference_v<Self>, int, long>;
+
+  template <class Self>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t(Result<Self>)>{};
+  }
+  template <class Self>
+  constexpr auto connect(this Self&&, auto receiver) {
+    return ex::connect(ex::just(Result<Self>{}), std::move(receiver));
+  }
+};
+
+constexpr bool test_child_category() {
+  auto noop      = [](auto...) noexcept {};
+  auto bulk      = ex::bulk(QualifiedChild{}, ex::seq, 1, noop);
+  auto chunked   = ex::bulk_chunked(QualifiedChild{}, ex::seq, 1, noop);
+  auto unchunked = ex::bulk_unchunked(QualifiedChild{}, ex::seq, 1, noop);
+  using Lvalue   = ex::completion_signatures<set_value_t(int)>;
+  using Rvalue   = ex::completion_signatures<set_value_t(long)>;
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(bulk)&>, Rvalue>);
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(bulk)&, ex::env<>>, Rvalue>);
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(chunked)&>, Lvalue>);
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(unchunked)&>, Lvalue>);
+
+  // Lowering moves the child even when the original bulk sender is an lvalue.
+  const auto sender = ex::bulk(QualifiedChild{}, ex::seq, 1, [](int, long& n) noexcept { n = 42; });
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(sender)&>, Rvalue>);
+  int result = 0;
+  auto op    = ex::connect(sender, Receiver{result});
+  ex::start(op);
+  assert(result == 42);
+  return true;
+}
+
 struct Scheduler {
   using scheduler_concept = ex::scheduler_tag;
   int id;
@@ -123,6 +165,7 @@ constexpr bool test_attributes(auto algo) {
 int main(int, char**) {
   static_assert(test_customization<ex::bulk_t>());
   static_assert(test_customization<ex::bulk_chunked_t>());
+  static_assert(test_child_category());
   static_assert(test_attributes(ex::bulk));
   static_assert(test_attributes(ex::bulk_chunked));
   static_assert(test_attributes(ex::bulk_unchunked));

@@ -82,20 +82,29 @@ struct __continues_on_attrs {
     return __attrs_.query(std::forward<_Query>(__query), std::forward<_Args>(__args)...);
   }
 
-  // The child result is delivered on the scheduler's value channel. Its
-  // other channels can independently complete the downstream receiver.
+  static constexpr bool __same_scheduler = requires { requires _Sch::__all_completions_on_self; };
+
+  // The query CPOs retry without an environment. Missing signatures must
+  // not be mistaken for an empty set of completions. The schedule sender
+  // only needs to be inspected if it can add a distinct completion agent.
   template <class _Tag, class... _Envs>
-    requires(sizeof...(_Envs) <= 1)
+    requires(sizeof...(_Envs) <= 1) && sender_in<_Child&&, __fwd_env_t<_Envs>...> &&
+            (same_as<_Tag, set_value_t> || __same_scheduler ||
+             sender_in<schedule_result_t<_Sch&>, __fwd_env_t<_Envs>...>)
   struct __sources {
-    using _Results  = decltype(execution::__continues_on_results(
-        execution::get_completion_signatures<_Child&&, __fwd_env_t<_Envs>...>()));
-    using _Schedule = decltype(execution::get_completion_signatures<schedule_result_t<_Sch&>, __fwd_env_t<_Envs>...>());
+    using _Results =
+        decltype(execution::__continues_on_results(completion_signatures_of_t<_Child&&, __fwd_env_t<_Envs>...>{}));
     static constexpr bool __success = _Results::__count_of(_Tag()) != 0;
-    static constexpr bool __failure = !same_as<_Tag, set_value_t> && _Schedule::__count_of(_Tag()) != 0;
+    static constexpr bool __failure = [] {
+      if constexpr (same_as<_Tag, set_value_t> || !sender_in<schedule_result_t<_Sch&>, __fwd_env_t<_Envs>...>)
+        return false;
+      else
+        return completion_signatures_of_t<schedule_result_t<_Sch&>, __fwd_env_t<_Envs>...>::__count_of(_Tag()) != 0;
+    }();
   };
 
   template <__completion_tag _Tag, class... _Envs, class _Sources = __sources<_Tag, _Envs...>>
-    requires(_Sources::__success && !_Sources::__failure)
+    requires(_Sources::__success && (!_Sources::__failure || __same_scheduler))
   _LIBCPP_HIDE_FROM_ABI constexpr _Sch query(get_completion_scheduler_t<_Tag>, _Envs&&...) const noexcept {
     return __sch_;
   }

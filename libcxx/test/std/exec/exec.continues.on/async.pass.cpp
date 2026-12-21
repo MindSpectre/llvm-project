@@ -72,6 +72,10 @@ void test(Sender input, int expected, bool stop = false) {
   auto sender = std::move(input) | ex::continues_on(sch);
   auto attrs  = ex::get_env(sender);
   assert(ex::get_completion_scheduler<Tag>(attrs, ex::env<>{}) == sch);
+  auto env = Receiver{result}.get_env();
+  assert(ex::get_completion_scheduler<ex::set_stopped_t>(attrs, env) == sch);
+  if constexpr (std::is_same_v<Tag, ex::set_stopped_t>)
+    assert(ex::get_completion_scheduler<Tag>(attrs) == sch);
   static_assert(ex::sends_stopped<decltype(sender), ex::env_of_t<Receiver>>);
   auto op = ex::connect(std::move(sender), Receiver{result});
   assert(result.count == 0);

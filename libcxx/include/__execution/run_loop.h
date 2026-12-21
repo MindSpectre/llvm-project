@@ -80,6 +80,8 @@ class run_loop {
 
   struct __scheduler {
     using scheduler_concept = scheduler_tag;
+    // Both value and stopped completions run on this loop.
+    static constexpr bool __all_completions_on_self = true;
     run_loop* __loop_;
 
     _LIBCPP_HIDE_FROM_ABI bool operator==(const __scheduler&) const = default;

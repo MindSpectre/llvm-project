@@ -102,6 +102,39 @@ struct Alternatives {
   }
 };
 
+struct DependentScheduler : Scheduler {
+  struct Task : Scheduler::Task {
+    template <class, class Env>
+    static consteval auto get_completion_signatures() {
+      return ex::completion_signatures<set_value_t(), set_error_t(long)>{};
+    }
+  };
+  constexpr Task schedule() const noexcept { return {{id, fail}}; }
+};
+
+struct DependentChild : Alternatives {
+  template <class, class Env>
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t(int), set_error_t(int)>{};
+  }
+};
+
+// Either input can have environment-dependent signatures. Retrying without
+// an environment cannot turn two possible error schedulers into one.
+template <class Child, class Sch>
+constexpr void test_dependent() {
+  auto sender = ex::continues_on(Child{}, Sch{Scheduler{2, false}});
+  static_assert(ex::dependent_sender<decltype(sender)>);
+  using Attrs = ex::env_of_t<decltype(sender)>;
+  static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<set_error_t>, Attrs>);
+  static_assert(!std::is_invocable_v<ex::get_completion_domain_t<set_error_t>, Attrs>);
+  static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<set_error_t>, Attrs, ex::env<>>);
+  auto attrs = ex::get_env(sender);
+  static_assert(std::is_same_v<decltype(ex::get_completion_domain<set_error_t>(attrs, ex::env<>{})),
+                               ex::indeterminate_domain<Destination, Failure>>);
+  assert(ex::get_completion_scheduler<set_value_t>(attrs, ex::env<>{}).id == 2);
+}
+
 template <class Env>
 concept HasLocal = requires(Env env) { env.query(Local{}); };
 
@@ -118,6 +151,8 @@ using Invalid = decltype(ex::just() | ex::then([]() -> std::unique_ptr<int>& { s
 static_assert(!ex::sender_in<Invalid, ex::env<>>);
 
 constexpr bool test() {
+  test_dependent<Alternatives, DependentScheduler>();
+  test_dependent<DependentChild, Scheduler>();
   Scheduler sch{2, false};
   const auto closure = ex::continues_on(sch);
   auto sender        = Alternatives{} | closure;

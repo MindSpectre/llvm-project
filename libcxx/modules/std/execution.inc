@@ -142,12 +142,16 @@ export namespace std::execution {
   using std::execution::schedule_t;
 
   // [exec.adapt], sender adaptors
+  using std::execution::continues_on;
+  using std::execution::continues_on_t;
   using std::execution::let_error;
   using std::execution::let_error_t;
   using std::execution::let_stopped;
   using std::execution::let_stopped_t;
   using std::execution::let_value;
   using std::execution::let_value_t;
+  using std::execution::schedule_from;
+  using std::execution::schedule_from_t;
   using std::execution::sender_adaptor_closure;
   using std::execution::then;
   using std::execution::then_t;

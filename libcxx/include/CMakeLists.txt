@@ -375,6 +375,7 @@ set(files
   __execution/completion_signatures.h
   __execution/connect.h
   __execution/connect_awaitable.h
+  __execution/continues_on.h
   __execution/default_domain.h
   __execution/domain.h
   __execution/env.h
@@ -389,6 +390,7 @@ set(files
   __execution/read_env.h
   __execution/receiver.h
   __execution/run_loop.h
+  __execution/schedule_from.h
   __execution/scheduler.h
   __execution/scheduler_queries.h
   __execution/scope_concepts.h

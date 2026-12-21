@@ -170,6 +170,8 @@ namespace std::execution {
   template<class-type D>
     struct sender_adaptor_closure {};
 
+  struct continues_on_t { unspecified };
+  struct schedule_from_t { unspecified };
   struct then_t { unspecified };
   struct upon_error_t { unspecified };
   struct upon_stopped_t { unspecified };
@@ -177,6 +179,8 @@ namespace std::execution {
   struct let_error_t { unspecified };
   struct let_stopped_t { unspecified };
 
+  inline constexpr continues_on_t continues_on{};
+  inline constexpr schedule_from_t schedule_from{};
   inline constexpr then_t then{};
   inline constexpr upon_error_t upon_error{};
   inline constexpr upon_stopped_t upon_stopped{};
@@ -265,6 +269,7 @@ namespace std {
 #    include <__execution/completion_signatures.h>
 #    include <__execution/connect.h>
 #    include <__execution/connect_awaitable.h>
+#    include <__execution/continues_on.h>
 #    include <__execution/default_domain.h>
 #    include <__execution/domain.h>
 #    include <__execution/env.h>
@@ -277,6 +282,7 @@ namespace std {
 #    include <__execution/read_env.h>
 #    include <__execution/receiver.h>
 #    include <__execution/run_loop.h>
+#    include <__execution/schedule_from.h>
 #    include <__execution/scheduler.h>
 #    include <__execution/scheduler_queries.h>
 #    include <__execution/scope_concepts.h>

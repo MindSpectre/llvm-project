@@ -258,6 +258,7 @@ execution cwctype
 execution initializer_list
 execution iosfwd
 execution limits
+execution optional
 execution ratio
 execution stdexcept
 execution string

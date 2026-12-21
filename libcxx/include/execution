@@ -179,6 +179,7 @@ namespace std::execution {
   struct let_error_t { unspecified };
   struct let_stopped_t { unspecified };
   struct into_variant_t { unspecified };
+  struct when_all_t { unspecified };
 
   inline constexpr unspecified write_env{};
   inline constexpr continues_on_t continues_on{};
@@ -190,6 +191,7 @@ namespace std::execution {
   inline constexpr let_error_t let_error{};
   inline constexpr let_stopped_t let_stopped{};
   inline constexpr into_variant_t into_variant{};
+  inline constexpr when_all_t when_all{};
 
   // [exec.cmplsig], completion signatures (since C++26)
   template<completion-signature... Fns>
@@ -295,6 +297,7 @@ namespace std {
 #    include <__execution/sender_env.h>
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
+#    include <__execution/when_all.h>
 #    include <__execution/with_awaitable_senders.h>
 #    include <__execution/write_env.h>
 #  endif

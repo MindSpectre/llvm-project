@@ -161,6 +161,10 @@ export namespace std::execution {
   using std::execution::upon_error_t;
   using std::execution::upon_stopped;
   using std::execution::upon_stopped_t;
+#  if _LIBCPP_HAS_THREADS
+  using std::execution::when_all;
+  using std::execution::when_all_t;
+#  endif
   using std::execution::write_env;
 
   // [exec.cmplsig], completion signatures

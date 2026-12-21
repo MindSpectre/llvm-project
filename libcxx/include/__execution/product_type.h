@@ -19,9 +19,11 @@
 #include <__tuple/tuple_size.h>
 #include <__type_traits/integral_constant.h>
 #include <__type_traits/is_nothrow_constructible.h>
+#include <__type_traits/is_reference.h>
 #include <__type_traits/remove_cvref.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
+#include <__utility/forward_like.h>
 #include <__utility/integer_sequence.h>
 #include <__utility/move.h>
 
@@ -53,8 +55,14 @@ template <size_t... _Is, class... _Ts>
 struct __product_base<index_sequence<_Is...>, _Ts...> : __product_element<_Is, _Ts>... {
   template <size_t _Index, class _Self>
   _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) get(this _Self&& __self) noexcept {
-    using _Element = __product_element<_Index, _Ts...[_Index]>;
-    return (std::forward<_Self>(__self)._Element::__value_);
+    using _Type    = _Ts...[_Index];
+    using _Element = __product_element<_Index, _Type>;
+    // Reference members are lvalue expressions even on a moved product.
+    // Restore the declared category then, keeping T& elements as aliases.
+    if constexpr (is_lvalue_reference_v<_Self>)
+      return (__self._Element::__value_);
+    else
+      return std::forward_like<_Type>(__self._Element::__value_);
   }
 
   template <class _Self, class _Fn>

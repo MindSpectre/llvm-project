@@ -74,6 +74,17 @@ constexpr bool test() {
   ex::__product_type<int&> reference{{{x}}};
   auto alias = ex::__allocator_aware_forward(reference, Context{});
   assert(&alias.get<0>() == &x);
+  auto moved_alias = ex::__allocator_aware_forward(std::move(reference), Context{});
+  static_assert(std::is_same_v<decltype(std::move(moved_alias).get<0>()), int&>);
+  assert(&std::move(moved_alias).get<0>() == &x);
+
+  ex::__product_type<int&&> rvalue{{{std::move(x)}}};
+  static_assert(std::is_same_v<decltype(rvalue.get<0>()), int&>);
+  static_assert(std::is_same_v<decltype(std::move(rvalue).get<0>()), int&&>);
+  auto address = [](int&& v) noexcept { return &v; };
+  assert(std::move(rvalue).__apply(address) == &x);
+  auto forwarded = ex::__allocator_aware_forward(std::move(rvalue), Context{});
+  assert(std::move(forwarded).__apply(address) == &x);
   assert(copied.get<0>().initialized == 1 && copied.get<1>() == 3 && copied.get<2>().initialized == 1);
   assert(moved.get<0>().initialized == 2 && moved.get<1>() == 3 && moved.get<2>().initialized == 2);
   return true;

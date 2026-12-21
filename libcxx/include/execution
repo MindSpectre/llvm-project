@@ -228,6 +228,7 @@ namespace std {
 
 #  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
 #    include <__execution/awaitable.h>
+#    include <__execution/basic_sender.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>
 #    include <__execution/connect.h>
@@ -237,6 +238,7 @@ namespace std {
 #    include <__execution/env.h>
 #    include <__execution/get_completion_signatures.h>
 #    include <__execution/operation_state.h>
+#    include <__execution/product_type.h>
 #    include <__execution/queries.h>
 #    include <__execution/receiver.h>
 #    include <__execution/run_loop.h>
@@ -245,6 +247,7 @@ namespace std {
 #    include <__execution/scope_concepts.h>
 #    include <__execution/sender.h>
 #    include <__execution/sender_adaptor_closure.h>
+#    include <__execution/sender_env.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

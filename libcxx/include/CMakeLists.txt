@@ -368,6 +368,7 @@ set(files
   __exception/operations.h
   __exception/terminate.h
   __execution/awaitable.h
+  __execution/basic_sender.h
   __execution/completion_functions.h
   __execution/completion_signatures.h
   __execution/connect.h
@@ -379,6 +380,7 @@ set(files
   __execution/get_completion_signatures.h
   __execution/is_execution_policy.h
   __execution/operation_state.h
+  __execution/product_type.h
   __execution/queries.h
   __execution/receiver.h
   __execution/run_loop.h
@@ -387,6 +389,7 @@ set(files
   __execution/scope_concepts.h
   __execution/sender.h
   __execution/sender_adaptor_closure.h
+  __execution/sender_env.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h

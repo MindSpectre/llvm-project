@@ -50,6 +50,24 @@ cmake --build "$after" --target cxx-test-depends -j8
   libcxx/test/std/modules/std.pass.cpp libcxx/test/libcxx/headers_in_modulemap.sh.py
 ```
 
+In a separate Clang ASan and UBSan run, the checked-in `awaitable.pass.cpp`
+passed 100 times in each exception mode. The receiver destruction probe in
+the table also exercised a direct sender. To repeat the awaitable test from
+the source root, use the same `after` build.
+
+```bash
+set -eu
+for mode in -fexceptions -fno-exceptions; do
+  clang++ -std=c++26 -D_LIBCPP_ENABLE_EXPERIMENTAL -O1 -g -pthread "$mode" \
+    -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer \
+    -nostdinc++ -isystem "$after/libcxx/test-suite-install/include/c++/v1" -Ilibcxx/test/support \
+    libcxx/test/std/exec/exec.snd/exec.connect/awaitable.pass.cpp \
+    -nostdlib++ -L"$after/lib" -Wl,-rpath,"$after/lib" -lc++ -o "$after/await-check"
+  for i in {1..100}; do "$after/await-check"; done
+  echo "100 runs passed $mode"
+done
+```
+
 ## ABI observations
 
 All 1,976 defined dynamic symbol name/type pairs in `libc++.so.1` matched.
@@ -178,6 +196,13 @@ clang++ -pthread -nostdlib++ provider.o main.o -L"$after/lib" \
   block it in a structured binding.
 - Completion queries on arbitrary attributes cannot verify that the
   originating sender actually has the requested completion channel.
+- When a query returns an intermediate wrapper by value,
+  [`__recurse_query`](../../libcxx/include/__execution/scheduler_queries.h#L131)
+  and [`get_scheduler`](../../libcxx/include/__execution/scheduler_queries.h#L227)
+  return the final scheduler by value to avoid a dangling reference into
+  the wrapper. This also copies a scheduler held in stable external storage,
+  changing its identity and the result type from `S&` to `S`. The query can
+  then reject schedulers that only support scheduling on lvalues.
 - A chain of eight nested custom transformations can introduce a move into
   the next by-value parameter and affect `noexcept`. A final reference must
   refer to storage that outlives the call.

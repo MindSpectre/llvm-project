@@ -10,6 +10,7 @@
 #ifndef _LIBCPP___EXECUTION_JUST_H
 #define _LIBCPP___EXECUTION_JUST_H
 
+#include <__concepts/same_as.h>
 #include <__config>
 #include <__execution/basic_sender.h>
 #include <__execution/completion_functions.h>
@@ -85,10 +86,10 @@ struct just_error_t {
 struct just_stopped_t {
   // Keep the sender type dependent. When Clang 22 instantiates it while building
   // the std module, its connect member is unusable by importers.
-  template <class... _Empty>
-    requires(sizeof...(_Empty) == 0)
-  _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()(_Empty&&...) {
-    return execution::__make_sender(just_stopped_t{}, __product_type<_Empty...>{});
+  template <class _Data = __product_type<>>
+    requires same_as<_Data, __product_type<>>
+  _LIBCPP_HIDE_FROM_ABI static constexpr auto operator()() {
+    return execution::__make_sender(just_stopped_t{}, _Data{});
   }
 };
 

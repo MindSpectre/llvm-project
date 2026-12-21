@@ -17,6 +17,7 @@
 #include <__stop_token/atomic_unique_lock.h>
 #include <__stop_token/intrusive_list_view.h>
 #include <__thread/id.h>
+#include <__utility/private_constructor_tag.h>
 #include <cstdint>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
@@ -68,6 +69,12 @@ class __stop_state {
 
 public:
   __stop_state() noexcept = default;
+
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+  // An in-place state has exactly one source for its entire lifetime.
+  _LIBCPP_HIDE_FROM_ABI constexpr explicit __stop_state(__private_constructor_tag) noexcept
+      : __state_(1 << __stop_source_counter_shift), __requesting_thread_(0) {}
+#  endif
 
   void __increment_stop_source_counter() noexcept {
     _LIBCPP_ASSERT_UNCATEGORIZED(

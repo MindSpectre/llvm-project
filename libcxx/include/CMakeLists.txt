@@ -817,6 +817,7 @@ set(files
   __std_mbstate_t.h
   __stop_token/atomic_unique_lock.h
   __stop_token/concepts.h
+  __stop_token/inplace_stop_token.h
   __stop_token/intrusive_list_view.h
   __stop_token/intrusive_shared_ptr.h
   __stop_token/never_stop_token.h

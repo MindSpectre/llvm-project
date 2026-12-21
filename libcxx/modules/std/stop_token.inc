@@ -30,6 +30,15 @@ export namespace std {
   // [stoptoken.never], class never_stop_token
   using std::never_stop_token;
 
+  // [stoptoken.inplace], class inplace_stop_token
+  using std::inplace_stop_token;
+
+  // [stopsource.inplace], class inplace_stop_source
+  using std::inplace_stop_source;
+
+  // [stopcallback.inplace], class template inplace_stop_callback
+  using std::inplace_stop_callback;
+
   using std::stop_callback_for_t;
 #  endif
 #endif // _LIBCPP_HAS_THREADS

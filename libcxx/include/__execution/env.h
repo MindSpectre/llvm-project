@@ -88,6 +88,7 @@ _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) __first_match(const auto& __env) 
 // List the children directly so each accepts its own braced initializer.
 // There is no pack expansion for data members. After eight children, use
 // another env in place of the non-assignable marker and continue lookup there.
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_0
 #  define _LIBCPP_EXECUTION_ENV_FIELDS_1 _Envs...[0] __e0_;
 #  define _LIBCPP_EXECUTION_ENV_FIELDS_2 _LIBCPP_EXECUTION_ENV_FIELDS_1 _Envs...[1] __e1_;
 #  define _LIBCPP_EXECUTION_ENV_FIELDS_3 _LIBCPP_EXECUTION_ENV_FIELDS_2 _Envs...[2] __e2_;
@@ -112,11 +113,6 @@ struct env {
   _LIBCPP_EXECUTION_ENV_QUERY
 };
 
-template <>
-struct env<> {
-  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<env> __no_assign_ = {};
-};
-
 #  define _LIBCPP_EXECUTION_ENV(_Size)                                                                                 \
     template <class... _Envs>                                                                                          \
       requires __queryable_pack<_Envs...> && (sizeof...(_Envs) == _Size)                                               \
@@ -125,6 +121,7 @@ struct env<> {
       _LIBCPP_EXECUTION_ENV_QUERY                                                                                      \
     };
 
+_LIBCPP_EXECUTION_ENV(0)
 _LIBCPP_EXECUTION_ENV(1)
 _LIBCPP_EXECUTION_ENV(2)
 _LIBCPP_EXECUTION_ENV(3)
@@ -143,6 +140,7 @@ _LIBCPP_EXECUTION_ENV(8)
 #  undef _LIBCPP_EXECUTION_ENV_FIELDS_3
 #  undef _LIBCPP_EXECUTION_ENV_FIELDS_2
 #  undef _LIBCPP_EXECUTION_ENV_FIELDS_1
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_0
 #  undef _LIBCPP_EXECUTION_ENV_QUERY
 
 template <class... _Envs>

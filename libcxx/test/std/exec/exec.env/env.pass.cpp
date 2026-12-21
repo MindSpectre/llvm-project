@@ -83,12 +83,19 @@ concept CanStore = requires { typename ex::env<T>; };
 template <class Env, class Q, class... Args>
 concept HasQuery = requires(const Env& e, Q q, Args&&... args) { e.query(q, std::forward<Args>(args)...); };
 
+struct Extended : ex::env<> {
+  using ex::env<>::query;
+  int query(int) const;
+};
+
 using Prop = ex::prop<Tag, int>;
 using Env  = ex::env<Child, Prop>;
 
 static_assert(!CanStore<ThrowingDestructor>);
 static_assert(!std::is_default_constructible_v<ex::env<Child, Child, Child, Child&>>);
 static_assert(!HasQuery<ex::env<>, Tag>);
+static_assert(HasQuery<Extended, int>);
+static_assert(!HasQuery<Extended, Tag>);
 static_assert(!HasQuery<Env, OtherTag>);
 static_assert(!HasQuery<Env, NonDefaultTag>);
 static_assert(!HasQuery<Env, StatefulTag, int>);

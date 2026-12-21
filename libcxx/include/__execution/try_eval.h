@@ -14,6 +14,8 @@
 #include <__exception/exception_ptr.h>
 #include <__exception/operations.h>
 #include <__execution/completion_functions.h>
+#include <__execution/completion_signatures.h>
+#include <__type_traits/is_void.h>
 #include <__utility/forward.h>
 #include <__utility/move.h>
 
@@ -29,6 +31,15 @@ _LIBCPP_PUSH_MACROS
 _LIBCPP_BEGIN_NAMESPACE_STD
 
 namespace execution {
+
+// [exec.snd.expos], SET-VALUE
+template <class _Result, class... _Other>
+_LIBCPP_HIDE_FROM_ABI consteval auto __set_value_signatures() {
+  if constexpr (is_void_v<_Result>)
+    return completion_signatures<set_value_t(), _Other...>{};
+  else
+    return completion_signatures<set_value_t(_Result), _Other...>{};
+}
 
 // [exec.snd.expos], TRY-EVAL
 template <class _Rcvr, class _Fn>

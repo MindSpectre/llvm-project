@@ -14,7 +14,6 @@
 #include <__exception/exception_ptr.h>
 #include <__execution/basic_sender.h>
 #include <__execution/completion_functions.h>
-#include <__execution/completion_signatures.h>
 #include <__execution/env.h>
 #include <__execution/scheduler_queries.h>
 #include <__execution/sender_env.h>
@@ -50,7 +49,7 @@ _Env __read_env_arg() noexcept;
 template <class _Query, class _Env>
 concept __readable_env = requires(_Query& __query, _Env& __env) {
   { _Query()(__env) } -> __non_void;
-  { __query(execution::__read_env_arg<_Env>()) } -> __non_void;
+  __query(execution::__read_env_arg<_Env>());
 };
 
 template <class _Query, class _Env>
@@ -85,7 +84,10 @@ struct __impls_for<__read_env> : __default_impls {
   static constexpr auto __start = [](auto __query, auto& __rcvr) noexcept {
     // The result can refer to a subobject of a temporary environment.
     execution::__try_eval(__rcvr, [&]() noexcept(noexcept(__query(execution::get_env(__rcvr)))) {
-      execution::set_value(std::move(__rcvr), __query(execution::get_env(__rcvr)));
+      if constexpr (is_void_v<decltype(__query(execution::get_env(__rcvr)))>)
+        (__query(execution::get_env(__rcvr)), execution::set_value(std::move(__rcvr)));
+      else
+        execution::set_value(std::move(__rcvr), __query(execution::get_env(__rcvr)));
     });
   };
 
@@ -94,9 +96,9 @@ struct __impls_for<__read_env> : __default_impls {
   _LIBCPP_HIDE_FROM_ABI static consteval auto __get_completion_signatures() {
     using _Result = decltype(std::declval<_Query&>()(execution::__read_env_arg<_Env>()));
     if constexpr (__throwing_read_env<_Query, _Env>)
-      return completion_signatures<set_value_t(_Result), set_error_t(exception_ptr)>{};
+      return execution::__set_value_signatures<_Result, set_error_t(exception_ptr)>();
     else
-      return completion_signatures<set_value_t(_Result)>{};
+      return execution::__set_value_signatures<_Result>();
   }
 };
 

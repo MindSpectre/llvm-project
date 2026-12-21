@@ -125,6 +125,42 @@ struct ValueReceiver {
   void set_error(std::exception_ptr) && noexcept { assert(false); }
 };
 
+// A query should normally be consistent across value categories. Exercise
+// CHECK-TYPES and SET-VALUE separately by selecting different overloads.
+template <bool Nothrow>
+struct VoidOnTemporary {
+  int operator()(const Env&) const noexcept;
+  constexpr void operator()(Env&& env) const noexcept(Nothrow) { ++env.calls; }
+};
+
+struct EmptyReceiver {
+  using receiver_concept = ex::receiver_tag;
+  int& calls;
+  int& result;
+
+  constexpr Env get_env() const noexcept { return {calls, 0}; }
+  constexpr void set_value() && noexcept {
+    assert(calls == 1);
+    ++result;
+  }
+};
+
+constexpr bool test_void_on_temporary() {
+  int calls   = 0;
+  int result  = 0;
+  auto sender = ex::read_env(VoidOnTemporary<true>{});
+  static_assert(std::is_same_v<ex::completion_signatures_of_t<decltype(sender), Env>,
+                               ex::completion_signatures<ex::set_value_t()>>);
+  using Throwing = decltype(ex::read_env(VoidOnTemporary<false>{}));
+  static_assert(std::is_same_v<ex::completion_signatures_of_t<Throwing, Env>,
+                               ex::completion_signatures<ex::set_value_t(), ex::set_error_t(std::exception_ptr)>>);
+  auto op = ex::connect(sender, EmptyReceiver{calls, result});
+  assert(calls == 0 && result == 0);
+  ex::start(op);
+  assert(calls == 1 && result == 1);
+  return true;
+}
+
 constexpr bool test() {
   int result = 0;
   int calls  = 0;
@@ -185,6 +221,8 @@ void test_throwing() {
 #endif
 
 int main(int, char**) {
+  static_assert(test_void_on_temporary());
+  test_void_on_temporary();
   static_assert(test());
   test();
 #ifndef TEST_HAS_NO_EXCEPTIONS

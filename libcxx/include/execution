@@ -161,6 +161,7 @@ namespace std::execution {
   inline constexpr just_error_t just_error{};
   inline constexpr just_stopped_t just_stopped{};
   inline constexpr schedule_t schedule{};
+  inline constexpr unspecified read_env{};
 
   template<scheduler Sch>
     using schedule_result_t = decltype(schedule(declval<Sch>()));
@@ -258,6 +259,7 @@ namespace std {
 #    include <__execution/operation_state.h>
 #    include <__execution/product_type.h>
 #    include <__execution/queries.h>
+#    include <__execution/read_env.h>
 #    include <__execution/receiver.h>
 #    include <__execution/run_loop.h>
 #    include <__execution/scheduler.h>
@@ -266,6 +268,7 @@ namespace std {
 #    include <__execution/sender.h>
 #    include <__execution/sender_adaptor_closure.h>
 #    include <__execution/sender_env.h>
+#    include <__execution/try_eval.h>
 #    include <__execution/with_awaitable_senders.h>
 #  endif
 

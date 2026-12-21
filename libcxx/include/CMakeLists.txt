@@ -385,6 +385,7 @@ set(files
   __execution/operation_state.h
   __execution/product_type.h
   __execution/queries.h
+  __execution/read_env.h
   __execution/receiver.h
   __execution/run_loop.h
   __execution/scheduler.h
@@ -393,6 +394,7 @@ set(files
   __execution/sender.h
   __execution/sender_adaptor_closure.h
   __execution/sender_env.h
+  __execution/try_eval.h
   __execution/with_awaitable_senders.h
   __expected/bad_expected_access.h
   __expected/expected.h

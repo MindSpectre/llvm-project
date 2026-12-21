@@ -136,6 +136,7 @@ export namespace std::execution {
   using std::execution::just_stopped;
   using std::execution::just_stopped_t;
   using std::execution::just_t;
+  using std::execution::read_env;
   using std::execution::schedule;
   using std::execution::schedule_result_t;
   using std::execution::schedule_t;

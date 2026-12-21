@@ -57,7 +57,10 @@ export namespace std::execution {
   using std::execution::get_env;
   using std::execution::get_env_t;
 
-  // [exec.recv], completion functions
+  // [exec.recv], receivers
+  using std::execution::inlinable_receiver;
+  using std::execution::receiver;
+  using std::execution::receiver_tag;
   using std::execution::set_error;
   using std::execution::set_error_t;
   using std::execution::set_stopped;

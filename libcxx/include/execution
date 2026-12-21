@@ -31,7 +31,15 @@ namespace std::execution {
   template<class T>
     using env_of_t = decltype(get_env(declval<T>()));
 
-  // [exec.recv], completion functions (since C++26)
+  // [exec.recv], receivers (since C++26)
+  struct receiver_tag {};
+
+  template<class Rcvr>
+    concept receiver = see below;
+
+  template<class Rcvr, class ChildOp>
+    concept inlinable_receiver = see below;
+
   struct set_value_t { unspecified };
   struct set_error_t { unspecified };
   struct set_stopped_t { unspecified };
@@ -107,6 +115,7 @@ namespace std {
 #    include <__execution/env.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/queries.h>
+#    include <__execution/receiver.h>
 #  endif
 
 #endif // __cplusplus < 201103L && defined(_LIBCPP_USE_FROZEN_CXX03_HEADERS)

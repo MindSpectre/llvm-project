@@ -126,6 +126,10 @@ public:
 
       __cb->__invoke();
 
+      // A waiter can observe completion before notify_all() runs. Hold the list lock
+      // through notification so the waiter cannot destroy the callback in between.
+      __cb_list_lock.__lock();
+
       // __cb's invoke function could potentially delete itself. We need to check before accessing __cb's member
       if (!__destroyed) {
         // needs to set __destroyed_ pointer to nullptr, otherwise it points to a local variable
@@ -138,8 +142,6 @@ public:
         __cb->__completed_.store(true, std::memory_order_release);
         __cb->__completed_.notify_all();
       }
-
-      __cb_list_lock.__lock();
     }
 
     return true;
@@ -186,6 +188,9 @@ public:
         // [stopcallback.cons] If callback is concurrently executing on another thread, then the return
         // from the invocation of callback strongly happens before ([intro.races]) callback is destroyed.
         __cb->__completed_.wait(false, std::memory_order_acquire);
+        // Reacquire the lock so the requester's final access to __completed_ happens
+        // before the callback is destroyed.
+        __cb_list_lock.__lock();
       } else {
         // The destructor of stop_callback runs on the same thread of the thread that invokes the callback.
         // The callback is potentially invoking its own destuctor. Set the flag to avoid accessing destroyed

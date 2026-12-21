@@ -92,6 +92,27 @@ void test(Sender input, int expected, bool stop = false) {
   assert(result.value == expected);
 }
 
+// A derived scheduler can send scheduling errors to a different loop.
+using LoopScheduler = decltype(std::declval<ex::run_loop&>().get_scheduler());
+struct DerivedScheduler : LoopScheduler {
+  using LoopScheduler::query;
+  LoopScheduler other;
+  LoopScheduler query(ex::get_completion_scheduler_t<ex::set_error_t>) const noexcept { return other; }
+
+  struct Task {
+    using sender_concept = ex::sender_tag;
+    DerivedScheduler get_env() const noexcept;
+    template <class>
+    static consteval auto get_completion_signatures() {
+      return ex::completion_signatures<ex::set_value_t(), ex::set_error_t(long)>{};
+    }
+  };
+  Task schedule() const noexcept;
+};
+
+using Mixed = decltype(ex::continues_on(ex::just_error(42), std::declval<DerivedScheduler>()));
+static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<ex::set_error_t>, ex::env_of_t<Mixed>, ex::env<>>);
+
 void test_source_attributes() {
   ex::run_loop loop;
   auto sch   = loop.get_scheduler();

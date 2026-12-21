@@ -82,7 +82,8 @@ struct __continues_on_attrs {
     return __attrs_.query(std::forward<_Query>(__query), std::forward<_Args>(__args)...);
   }
 
-  static constexpr bool __same_scheduler = requires { requires _Sch::__all_completions_on_self; };
+  static constexpr bool __same_scheduler =
+      requires { requires same_as<typename _Sch::__all_completions_on_self, _Sch>; };
 
   // The query CPOs retry without an environment. Missing signatures must
   // not be mistaken for an empty set of completions. The schedule sender

@@ -370,6 +370,7 @@ set(files
   __execution/as_awaitable.h
   __execution/awaitable.h
   __execution/basic_sender.h
+  __execution/bulk.h
   __execution/class_type.h
   __execution/completion_functions.h
   __execution/completion_signatures.h

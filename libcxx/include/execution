@@ -178,6 +178,9 @@ namespace std::execution {
   struct let_value_t { unspecified };
   struct let_error_t { unspecified };
   struct let_stopped_t { unspecified };
+  struct bulk_t { unspecified };
+  struct bulk_chunked_t { unspecified };
+  struct bulk_unchunked_t { unspecified };
   struct into_variant_t { unspecified };
   struct when_all_t { unspecified };
 
@@ -190,6 +193,9 @@ namespace std::execution {
   inline constexpr let_value_t let_value{};
   inline constexpr let_error_t let_error{};
   inline constexpr let_stopped_t let_stopped{};
+  inline constexpr bulk_t bulk{};
+  inline constexpr bulk_chunked_t bulk_chunked{};
+  inline constexpr bulk_unchunked_t bulk_unchunked{};
   inline constexpr into_variant_t into_variant{};
   inline constexpr when_all_t when_all{};
 
@@ -269,6 +275,7 @@ namespace std {
 #    include <__execution/as_awaitable.h>
 #    include <__execution/awaitable.h>
 #    include <__execution/basic_sender.h>
+#    include <__execution/bulk.h>
 #    include <__execution/class_type.h>
 #    include <__execution/completion_functions.h>
 #    include <__execution/completion_signatures.h>

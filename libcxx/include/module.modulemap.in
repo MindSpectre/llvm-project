@@ -1262,6 +1262,7 @@ module std {
     header "__execution/as_awaitable.h"
     header "__execution/awaitable.h"
     header "__execution/basic_sender.h"
+    header "__execution/bulk.h"
     header "__execution/class_type.h"
     header "__execution/completion_functions.h"
     header "__execution/completion_signatures.h"

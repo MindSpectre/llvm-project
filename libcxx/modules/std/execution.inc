@@ -142,6 +142,12 @@ export namespace std::execution {
   using std::execution::schedule_t;
 
   // [exec.adapt], sender adaptors
+  using std::execution::bulk;
+  using std::execution::bulk_chunked;
+  using std::execution::bulk_chunked_t;
+  using std::execution::bulk_t;
+  using std::execution::bulk_unchunked;
+  using std::execution::bulk_unchunked_t;
   using std::execution::continues_on;
   using std::execution::continues_on_t;
   using std::execution::into_variant;

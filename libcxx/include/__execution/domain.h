@@ -73,48 +73,63 @@ _LIBCPP_HIDE_FROM_ABI auto __transform_domain(_Sndr&& __sndr, const _Env& __env)
     return default_domain();
 }
 
-template <auto& _Tag, class _Sndr, class _Env, bool _HasTemporary = false>
+template <auto& _Tag, class _Sndr, class _Env>
 struct __transform_recurse {
-  using _Domain   = decltype(execution::__transform_domain<_Tag>(std::declval<_Sndr>(), std::declval<const _Env&>()));
-  using _Selected = _If<requires {
-    _Domain().transform_sender(_Tag, std::declval<_Sndr>(), std::declval<const _Env&>());
+  // Model the preceding expression's exact value category. A prvalue can
+  // initialize a by-value parameter without an additional move.
+  static _Sndr __operand() noexcept;
+
+  using _Domain      = decltype(execution::__transform_domain<_Tag>(__operand(), std::declval<const _Env&>()));
+  using _Selected    = _If<requires(const _Env& __env) {
+    _Domain().transform_sender(_Tag, __operand(), __env);
   }, _Domain, default_domain>;
-  using _Transformed = decltype(_Selected().transform_sender(_Tag, std::declval<_Sndr>(), std::declval<const _Env&>()));
+  using _Transformed = decltype(_Selected().transform_sender(_Tag, __operand(), std::declval<const _Env&>()));
 
   static constexpr bool __stable = same_as<remove_cvref_t<_Sndr>, remove_cvref_t<_Transformed>>;
   static constexpr bool __done   = __stable && same_as<decltype(_Tag), const start_t&>;
+  using _Next                    = _If<__stable,
+                                       __transform_recurse<execution::start, _Transformed, _Env>,
+                                       __transform_recurse<_Tag, _Transformed, _Env>>;
 
-  // Keep references between steps so overload resolution sees the original
-  // value category. A final reference may point into a temporary in the chain.
-  static constexpr bool __owns = _HasTemporary || !is_reference_v<_Transformed>;
-  using _Result =
-      _If<__done && _HasTemporary && is_reference_v<_Transformed>, remove_cvref_t<_Transformed>, _Transformed>;
-  using _Next = _If<__stable,
-                    __transform_recurse<execution::start, _Transformed, _Env, __owns>,
-                    __transform_recurse<_Tag, _Transformed, _Env, __owns>>;
-
-  static constexpr bool __nothrow =
-      noexcept(static_cast<_Result>(
-          _Selected().transform_sender(_Tag, std::declval<_Sndr>(), std::declval<const _Env&>()))) &&
-      [] {
-        if constexpr (__done)
-          return true;
-        else
-          return _Next::__nothrow;
-      }();
-
-  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __call(_Sndr&& __sndr, const _Env& __env) noexcept(__nothrow) {
+  static constexpr bool __step_nothrow =
+      noexcept(_Selected().transform_sender(_Tag, __operand(), std::declval<const _Env&>()));
+  static constexpr bool __nothrow = __step_nothrow && [] {
     if constexpr (__done)
-      return static_cast<_Result>(_Selected().transform_sender(_Tag, std::forward<_Sndr>(__sndr), __env));
+      return true;
     else
-      return _Next::__call(_Selected().transform_sender(_Tag, std::forward<_Sndr>(__sndr), __env), __env);
+      return _Next::__nothrow;
+  }();
+
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto)
+  __call(const auto& __produce, const _Env& __env) noexcept(__nothrow && noexcept(__produce())) {
+    if constexpr (__done) {
+      // A customization returning a reference must ensure the referent
+      // outlives the call to transform_sender.
+      return _Selected().transform_sender(_Tag, __produce(), __env);
+    } else if constexpr (is_reference_v<_Transformed>) {
+      // A reference can point into a temporary from the previous step.
+      // Continue the chain within the same full-expression.
+      return _Next::__from_ref(_Selected().transform_sender(_Tag, __produce(), __env), __env);
+    } else {
+      // Produce the prvalue directly in the next transform_sender call.
+      return _Next::__call(
+          [&]() noexcept(noexcept(__produce()) && __step_nothrow) -> _Transformed {
+            return _Selected().transform_sender(_Tag, __produce(), __env);
+          },
+          __env);
+    }
+  }
+
+  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto)
+  __from_ref(_Sndr&& __sndr, const _Env& __env) noexcept(__nothrow) {
+    return __call([&]() noexcept -> _Sndr&& { return std::forward<_Sndr>(__sndr); }, __env);
   }
 };
 
 template <sender _Sndr, __queryable _Env>
 _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) transform_sender(_Sndr&& __sndr, const _Env& __env) noexcept(
     __transform_recurse<execution::set_value, _Sndr&&, _Env>::__nothrow) {
-  return __transform_recurse<execution::set_value, _Sndr&&, _Env>::__call(std::forward<_Sndr>(__sndr), __env);
+  return __transform_recurse<execution::set_value, _Sndr&&, _Env>::__from_ref(std::forward<_Sndr>(__sndr), __env);
 }
 
 // [exec.snd.apply]

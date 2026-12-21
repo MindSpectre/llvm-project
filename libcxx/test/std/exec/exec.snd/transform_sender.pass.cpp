@@ -20,9 +20,20 @@
 
 namespace ex = std::execution;
 
+struct Stored {
+  using sender_concept = ex::sender_tag;
+
+  template <class Self, class E>
+    requires std::same_as<Self, const Stored&>
+  static consteval ex::completion_signatures<ex::set_value_t()> get_completion_signatures() {
+    return {};
+  }
+};
+
 struct StartDomain;
 struct Env {
   int offset;
+  Stored stored = {};
   StartDomain query(ex::get_domain_t) const noexcept;
 };
 
@@ -57,7 +68,22 @@ struct Second {
   }
 };
 
+struct First;
+
+struct CountMoves {
+  using sender_concept = ex::sender_tag;
+  int* moves;
+  Attributes<First> get_env() const noexcept;
+
+  constexpr CountMoves(int* p) noexcept : moves(p) {}
+  constexpr CountMoves(CountMoves&& other) noexcept(false) : moves(other.moves) { ++*moves; }
+};
+
 struct First {
+  static constexpr CountMoves transform_sender(ex::set_value_t, CountMoves&& s, const Env&) noexcept {
+    return CountMoves(s.moves);
+  }
+
   static constexpr Sender<7, First> transform_sender(ex::set_value_t, Sender<6, First>&& s, const Env&) noexcept {
     return {s.value};
   }
@@ -73,8 +99,11 @@ struct First {
 };
 
 struct StartDomain {
-  static constexpr const Sender<7, First>&
-  transform_sender(ex::start_t, const Sender<7, First>& s, const Env&) noexcept {
+  static constexpr Final transform_sender(ex::start_t, CountMoves, const Env&) noexcept { return {}; }
+
+  static constexpr const Stored& transform_sender(ex::start_t, Stored&&, const Env& env) noexcept { return env.stored; }
+
+  static constexpr Sender<7, First> transform_sender(ex::start_t, const Sender<7, First>& s, const Env&) noexcept {
     return s;
   }
 
@@ -130,8 +159,20 @@ constexpr bool test() {
   static_assert(!noexcept(ex::transform_sender(Tagged{}, Env{})));
   assert(ex::transform_sender(Tagged{{}, 3}, Env{}).value == 16);
 
-  // Pass the const reference through to the start domain. The result must
-  // remain usable when the intermediate sender has been destroyed.
+  // A prvalue from the completion domain directly initializes the by-value parameter.
+  int moves = 0;
+  static_assert(noexcept(ex::transform_sender(CountMoves(&moves), Env{})));
+  ex::transform_sender(CountMoves(&moves), Env{});
+  assert(moves == 0);
+
+  // The final reference can refer to storage independent of the intermediate sender.
+  Env env{};
+  static_assert(std::same_as<decltype(ex::transform_sender(Stored{}, env)), const Stored&>);
+  static_assert(
+      std::same_as<ex::completion_signatures_of_t<Stored, Env>, ex::completion_signatures<ex::set_value_t()>>);
+  assert(&ex::transform_sender(Stored{}, env) == &env.stored);
+
+  // Keep the temporary alive while the start domain reads it through a const reference.
   assert(ex::transform_sender(Sender<6, First>{8}, Env{}).value == 8);
 
   Sender<5> borrowed{4};

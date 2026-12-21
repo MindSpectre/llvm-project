@@ -140,8 +140,18 @@ constexpr bool test() {
   assert(e.query(StatefulTag{5}, x) == 17);
   assert(e.query(StatefulTag{}, 8) == 8);
 
-  ex::env<Child, Child, Child, Prop> large{};
-  assert(large.query(Tag{}) == 0);
+  // Each child accepts its own braced initializer.
+  ex::env<Child, Child> pair{{1}, {2}};
+  assert(pair.query(StatefulTag{}, x) == 11);
+  ex::env<Child, Child, Child, Prop> four{{1}, {2}, {3}, {Tag{}, 42}};
+  assert(four.query(Tag{}) == 42);
+
+  auto seven = ex::env{Child{1}, Child{2}, Child{3}, Child{4}, Child{5}, Child{6}, std::cref(p)};
+  static_assert(noexcept(seven.query(Tag{})));
+  assert(&seven.query(Tag{}) == &p.query(Tag{}));
+
+  ex::env<Child, Child, Child, Child, Child, Child, Child, Child, Child, Prop> ten{};
+  assert(ten.query(Tag{}) == 0);
 
   auto immovable = ex::env{ex::prop{Tag{}, Immovable{}}};
   assert(&immovable.query(Tag{}) == &Tag{}(immovable));

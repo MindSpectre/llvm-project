@@ -12,9 +12,11 @@
 
 #include <__concepts/destructible.h>
 #include <__config>
+#include <__cstddef/size_t.h>
 #include <__type_traits/unwrap_ref.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
+#include <__utility/integer_sequence.h>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
 #  pragma GCC system_header
@@ -62,72 +64,86 @@ template <class _Env, class _QueryTag, class... _Args>
 concept __has_query =
     requires(const _Env& __env, _Args&&... __args) { __env.query(_QueryTag(), std::forward<_Args>(__args)...); };
 
-// Keep direct aggregate initialization (including immovable children), without
-// requiring nested braces for the common small environments.
+// The constraint uses a default-constructed tag, but the actual call passes
+// the named tag as an lvalue. Use that expression for selection and noexcept.
+template <size_t _Index, class _QueryTag, class... _Args>
+_LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) __first_match(const auto& __env) noexcept {
+  const auto& [... __children, __tail] = __env;
+  if constexpr (_Index == sizeof...(__children))
+    return execution::__first_match<0, _QueryTag, _Args...>(__tail);
+  else if constexpr (requires(_QueryTag& __q) { __children...[_Index].query(__q, std::declval<_Args>()...); })
+    return (__children...[_Index]);
+  else
+    return execution::__first_match<_Index + 1, _QueryTag, _Args...>(__env);
+}
+
+#  define _LIBCPP_EXECUTION_ENV_QUERY                                                                                  \
+    template <class _QueryTag, class... _Args>                                                                         \
+      requires(__has_query<_Envs, _QueryTag, _Args...> || ...)                                                         \
+    _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) query(_QueryTag __q, _Args&&... __args) const noexcept(noexcept(    \
+        execution::__first_match<0, _QueryTag, _Args...>(*this).query(__q, std::forward<_Args>(__args)...))) {         \
+      return execution::__first_match<0, _QueryTag, _Args...>(*this).query(__q, std::forward<_Args>(__args)...);       \
+    }
+
+// List the children directly so each accepts its own braced initializer.
+// There is no pack expansion for data members. After eight children, use
+// another env in place of the non-assignable marker and continue lookup there.
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_1 _Envs...[0] __e0_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_2 _LIBCPP_EXECUTION_ENV_FIELDS_1 _Envs...[1] __e1_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_3 _LIBCPP_EXECUTION_ENV_FIELDS_2 _Envs...[2] __e2_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_4 _LIBCPP_EXECUTION_ENV_FIELDS_3 _Envs...[3] __e3_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_5 _LIBCPP_EXECUTION_ENV_FIELDS_4 _Envs...[4] __e4_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_6 _LIBCPP_EXECUTION_ENV_FIELDS_5 _Envs...[5] __e5_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_7 _LIBCPP_EXECUTION_ENV_FIELDS_6 _Envs...[6] __e6_;
+#  define _LIBCPP_EXECUTION_ENV_FIELDS_8 _LIBCPP_EXECUTION_ENV_FIELDS_7 _Envs...[7] __e7_;
+
 template <class... _Envs>
-struct __env_storage;
+concept __queryable_pack = (__queryable<_Envs> && ...);
+
+template <class... _Envs>
+  requires __queryable_pack<_Envs...>
+struct env {
+  template <size_t... _Is>
+  static auto __tail(index_sequence<_Is...>) -> env<_Envs...[_Is + 8]...>;
+
+  _LIBCPP_EXECUTION_ENV_FIELDS_8
+  decltype(__tail(make_index_sequence<sizeof...(_Envs) - 8>{})) __rest_;
+
+  _LIBCPP_EXECUTION_ENV_QUERY
+};
 
 template <>
-struct __env_storage<> {
-  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<__env_storage> __no_assign_ = {};
+struct env<> {
+  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<env> __no_assign_ = {};
 };
 
-template <class _E0>
-struct __env_storage<_E0> {
-  _E0 __first_;
-  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<__env_storage> __no_assign_ = {};
-};
+#  define _LIBCPP_EXECUTION_ENV(_Size)                                                                                 \
+    template <class... _Envs>                                                                                          \
+      requires __queryable_pack<_Envs...> && (sizeof...(_Envs) == _Size)                                               \
+    struct env<_Envs...> {                                                                                             \
+      _LIBCPP_EXECUTION_ENV_FIELDS_##_Size _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<env> __no_assign_ = {};         \
+      _LIBCPP_EXECUTION_ENV_QUERY                                                                                      \
+    };
 
-template <class _E0, class _E1>
-struct __env_storage<_E0, _E1> {
-  _E0 __first_;
-  _E1 __second_;
-  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<__env_storage> __no_assign_ = {};
-};
+_LIBCPP_EXECUTION_ENV(1)
+_LIBCPP_EXECUTION_ENV(2)
+_LIBCPP_EXECUTION_ENV(3)
+_LIBCPP_EXECUTION_ENV(4)
+_LIBCPP_EXECUTION_ENV(5)
+_LIBCPP_EXECUTION_ENV(6)
+_LIBCPP_EXECUTION_ENV(7)
+_LIBCPP_EXECUTION_ENV(8)
 
-template <class _E0, class _E1, class _E2>
-struct __env_storage<_E0, _E1, _E2> {
-  _E0 __first_;
-  _E1 __second_;
-  _E2 __third_;
-  _LIBCPP_NO_UNIQUE_ADDRESS const __no_assign<__env_storage> __no_assign_ = {};
-};
-
-template <class _E0, class _E1, class _E2, class _E3, class... _Rest>
-struct __env_storage<_E0, _E1, _E2, _E3, _Rest...> {
-  _E0 __first_;
-  _E1 __second_;
-  _E2 __third_;
-  __env_storage<_E3, _Rest...> __rest_;
-};
-
-template <__queryable... _Envs>
-struct env {
-  __env_storage<_Envs...> __envs_;
-
-private:
-  // The constraint uses a default-constructed tag, but the actual call passes
-  // the named tag as an lvalue. Use that expression for selection and noexcept.
-  template <class _QueryTag, class... _Args>
-  _LIBCPP_HIDE_FROM_ABI static constexpr decltype(auto) __first_match(const auto& __envs) noexcept {
-    if constexpr (requires(_QueryTag& __q) { __envs.__first_.query(__q, std::declval<_Args>()...); })
-      return (__envs.__first_);
-    else if constexpr (requires(_QueryTag& __q) { __envs.__second_.query(__q, std::declval<_Args>()...); })
-      return (__envs.__second_);
-    else if constexpr (requires(_QueryTag& __q) { __envs.__third_.query(__q, std::declval<_Args>()...); })
-      return (__envs.__third_);
-    else
-      return __first_match<_QueryTag, _Args...>(__envs.__rest_);
-  }
-
-public:
-  template <class _QueryTag, class... _Args>
-    requires(__has_query<_Envs, _QueryTag, _Args...> || ...)
-  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) query(_QueryTag __q, _Args&&... __args) const
-      noexcept(noexcept(__first_match<_QueryTag, _Args...>(__envs_).query(__q, std::forward<_Args>(__args)...))) {
-    return __first_match<_QueryTag, _Args...>(__envs_).query(__q, std::forward<_Args>(__args)...);
-  }
-};
+#  undef _LIBCPP_EXECUTION_ENV
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_8
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_7
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_6
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_5
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_4
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_3
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_2
+#  undef _LIBCPP_EXECUTION_ENV_FIELDS_1
+#  undef _LIBCPP_EXECUTION_ENV_QUERY
 
 template <class... _Envs>
 env(_Envs...) -> env<unwrap_reference_t<_Envs>...>;

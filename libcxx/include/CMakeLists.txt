@@ -381,6 +381,7 @@ set(files
   __execution/env.h
   __execution/execution_policies.h
   __execution/get_completion_signatures.h
+  __execution/into_variant.h
   __execution/is_execution_policy.h
   __execution/just.h
   __execution/let.h

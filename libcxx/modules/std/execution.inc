@@ -144,6 +144,8 @@ export namespace std::execution {
   // [exec.adapt], sender adaptors
   using std::execution::continues_on;
   using std::execution::continues_on_t;
+  using std::execution::into_variant;
+  using std::execution::into_variant_t;
   using std::execution::let_error;
   using std::execution::let_error_t;
   using std::execution::let_stopped;

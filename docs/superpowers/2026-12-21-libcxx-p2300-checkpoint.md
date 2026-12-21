@@ -135,6 +135,13 @@ clang++ -pthread -nostdlib++ provider.o main.o -L"$after/lib" \
 - The embedded state reuses shared-state bookkeeping. Ordinary members allow
   immovable callbacks and property values to be constructed directly, at a
   space cost for empty types. Review that tradeoff before committing to sizes.
+- GCC 16 rejects construction of `std::stop_callback_for_t<std::stop_token, F>`
+  from a factory convertible to an immovable callable `F`, even when
+  `std::constructible_from<F, Factory>` holds. Baseline `std::stop_callback<F>`
+  has the same issue. GCC requires a move for the `[[no_unique_address]]`
+  member. Clang 22 accepts both forms. Both compilers accept the factory for
+  `std::inplace_stop_callback<F>`. The shared layout is unchanged pending ABI
+  review.
 - Step 6 remains unimplemented and unmeasured. Review the replaceable
   `parallel_scheduler_replacement::query_parallel_scheduler_backend()` symbol,
   its `shared_ptr<parallel_scheduler_backend>` lifetime across shared libraries,

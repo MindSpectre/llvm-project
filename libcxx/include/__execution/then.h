@@ -104,6 +104,10 @@ struct __mapped_attrs {
     }(execution::__map_signatures(_Input(), __filter));
   }
 
+  template <class _Tag, class... _Envs>
+  static constexpr bool __is_inline =
+      execution::__all_inline<_Child, __child_env<_Envs>...>(__sources<_Tag, _Envs...>());
+
   template <class _Source>
   static _Source __single(__type_list<_Source>);
 

@@ -10,6 +10,7 @@
 #ifndef _LIBCPP___EXECUTION_SENDER_ENV_H
 #define _LIBCPP___EXECUTION_SENDER_ENV_H
 
+#include <__concepts/same_as.h>
 #include <__config>
 #include <__execution/completion_signatures.h>
 #include <__execution/domain.h>
@@ -20,6 +21,7 @@
 #include <__type_traits/decay.h>
 #include <__type_traits/is_nothrow_constructible.h>
 #include <__type_traits/remove_cvref.h>
+#include <__type_traits/type_list.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
 
@@ -151,8 +153,24 @@ struct __sched_env {
   }
 };
 
+// An adaptor can identify the execution agent of an inline continuation
+// before its sender exists. Every source of the queried completion must
+// run on the agent that starts the child.
+template <class _Child, class _Tag, class... _Envs>
+concept __completes_inline = __completion_tag<_Tag> && requires {
+  requires remove_cvref_t<env_of_t<_Child>>::template __is_inline<_Tag, _Envs...>;
+};
+
+template <class _Child, class... _Envs, class... _Sources>
+_LIBCPP_HIDE_FROM_ABI consteval bool __all_inline(__type_list<_Sources...>) {
+  return sizeof...(_Sources) != 0 && (__completes_inline<_Child, _Sources, _Envs...> && ...);
+}
+
 template <class _Tag>
 struct __inline_attrs {
+  template <class _Source, class...>
+  static constexpr bool __is_inline = same_as<_Source, _Tag>;
+
   template <class _Env>
   _LIBCPP_HIDE_FROM_ABI static constexpr auto
   query(get_completion_scheduler_t<_Tag>, const _Env& __env) noexcept(noexcept(execution::get_scheduler(__env)))

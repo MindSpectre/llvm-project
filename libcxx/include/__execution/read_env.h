@@ -10,6 +10,7 @@
 #ifndef _LIBCPP___EXECUTION_READ_ENV_H
 #define _LIBCPP___EXECUTION_READ_ENV_H
 
+#include <__concepts/same_as.h>
 #include <__config>
 #include <__exception/exception_ptr.h>
 #include <__execution/basic_sender.h>
@@ -59,6 +60,9 @@ concept __throwing_read_env =
 template <class _Query>
 struct __read_env_attrs : __inline_attrs<set_value_t> {
   using __inline_attrs<set_value_t>::query;
+
+  template <class _Tag, class...>
+  static constexpr bool __is_inline = same_as<_Tag, set_value_t> || same_as<_Tag, set_error_t>;
 
   template <class _Env>
     requires __throwing_read_env<_Query, _Env>

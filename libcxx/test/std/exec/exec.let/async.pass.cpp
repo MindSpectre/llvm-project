@@ -15,6 +15,7 @@
 #include <execution>
 #include <memory>
 #include <stop_token>
+#include <type_traits>
 #include <utility>
 
 namespace ex = std::execution;
@@ -59,7 +60,48 @@ void test(bool stop) {
   assert(result == (stop ? -1 : 42));
 }
 
+void test_inline() {
+  ex::run_loop loop;
+  auto scheduler = loop.get_scheduler();
+  auto sender =
+      ex::schedule(scheduler) | ex::let_value([]() noexcept { return ex::just() | ex::then([]() noexcept {}); });
+  assert(ex::get_completion_scheduler<ex::set_value_t>(ex::get_env(sender), ex::env<>{}) == scheduler);
+
+  // The next continuation must see the scheduler of the first operation.
+  auto next  = sender | ex::let_value([scheduler]() noexcept {
+                return ex::read_env(ex::get_start_scheduler) |
+                       ex::then([scheduler](auto sch) noexcept { return sch == scheduler ? 42 : 0; });
+               });
+  int result = 0;
+  auto op    = ex::connect(next, Receiver{loop, result, {}});
+  ex::start(op);
+  loop.run();
+  assert(result == 42);
+
+  auto mapped = ex::schedule(scheduler) | ex::let_value([]() noexcept {
+                  return ex::just_error(1) | ex::upon_error([](int) noexcept { return 2; }) | ex::then([](int) {});
+                });
+  auto attrs  = ex::get_env(mapped);
+  assert(ex::get_completion_scheduler<ex::set_value_t>(attrs, ex::env<>{}) == scheduler);
+  assert(ex::get_completion_scheduler<ex::set_error_t>(attrs, ex::env<>{}) == scheduler);
+
+  auto nested =
+      ex::schedule(scheduler) | ex::let_value([]() noexcept {
+        return ex::just() | ex::let_value([]() noexcept { return ex::read_env([](const auto&) { return 0; }); });
+      });
+  assert(ex::get_completion_scheduler<ex::set_error_t>(ex::get_env(nested), ex::env<>{}) == scheduler);
+
+  ex::run_loop other;
+  auto external =
+      ex::schedule(scheduler) |
+      ex::let_value([&]() noexcept { return ex::schedule(other.get_scheduler()) | ex::then([]() noexcept {}); });
+  static_assert(
+      !std::
+          is_invocable_v<ex::get_completion_scheduler_t<ex::set_value_t>, ex::env_of_t<decltype(external)>, ex::env<>>);
+}
+
 int main(int, char**) {
+  test_inline();
   test(false);
   test(true);
   return 0;

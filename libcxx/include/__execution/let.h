@@ -11,7 +11,6 @@
 #define _LIBCPP___EXECUTION_LET_H
 
 #include <__concepts/constructible.h>
-#include <__concepts/derived_from.h>
 #include <__concepts/invocable.h>
 #include <__concepts/same_as.h>
 #include <__config>
@@ -155,7 +154,7 @@ struct __let_map {
       auto __inner = execution::__map_signatures(
           execution::get_completion_signatures<_Inner, __inner_env<_Envs>...>(),
           []<class _Out, class... _Ts>(_Out (*__result_sig)(_Ts...)) {
-            if constexpr (derived_from<remove_cvref_t<env_of_t<_Inner>>, __inline_attrs<_Out>>)
+            if constexpr (same_as<_Which, _Out> && __completes_inline<_Inner, _Out, __inner_env<_Envs>...>)
               return __emit<_Which, _Selected>(__result_sig);
             else
               return __emit<_Which, type_identity<_Inner>>(__result_sig);
@@ -200,6 +199,10 @@ struct __let_attrs {
                           decltype(__mapping<_Envs...>::template __signatures<_Tag>()),
                           type_identity_t,
                           __type_list>;
+
+  template <class _Tag, class... _Envs>
+  static constexpr bool __is_inline =
+      execution::__all_inline<_Child, __fwd_env_t<_Envs>...>(__sources<_Tag, _Envs...>());
 
   // The first child's attributes are available now. The returned sender
   // does not exist until the continuation runs, so only its domain is known.

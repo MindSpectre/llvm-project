@@ -35,24 +35,24 @@ _LIBCPP_BEGIN_NAMESPACE_STD
 namespace execution {
 
 // [exec.queries.expos]
-template <class _Q, class _Tag, class... _Args>
-concept __can_query = requires(const remove_reference_t<_Q>& __q, const _Tag& __tag, _Args&&... __args) {
+template <class _Queryable, class _Tag, class... _Args>
+concept __can_query = requires(const remove_reference_t<_Queryable>& __q, const _Tag& __tag, _Args&&... __args) {
   __q.query(__tag, std::forward<_Args>(__args)...);
 };
 
-template <class _Q, class _Tag, class... _Args>
-  requires __can_query<_Q, _Tag, _Args...>
+template <class _Queryable, class _Tag, class... _Args>
+  requires __can_query<_Queryable, _Tag, _Args...>
 _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto)
-__try_query(const _Q& __q,
+__try_query(const _Queryable& __q,
             const _Tag& __tag,
             _Args&&... __args) noexcept(noexcept(__q.query(__tag, std::forward<_Args>(__args)...))) {
   return __q.query(__tag, std::forward<_Args>(__args)...);
 }
 
-template <class _Q, class _Tag, class... _Args>
-  requires(!__can_query<_Q, _Tag, _Args...>) && __can_query<_Q, _Tag>
+template <class _Queryable, class _Tag, class... _Args>
+  requires(!__can_query<_Queryable, _Tag, _Args...>) && __can_query<_Queryable, _Tag>
 _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto)
-__try_query(const _Q& __q, const _Tag& __tag, _Args&&...) noexcept(noexcept(__q.query(__tag))) {
+__try_query(const _Queryable& __q, const _Tag& __tag, _Args&&...) noexcept(noexcept(__q.query(__tag))) {
   return __q.query(__tag);
 }
 
@@ -85,10 +85,10 @@ template <class _CPO>
 struct get_completion_scheduler_t {
   _LIBCPP_HIDE_FROM_ABI static constexpr bool query(forwarding_query_t) noexcept { return true; }
 
-  template <class _Q, class... _Envs>
-    requires __completion_tag<_CPO> &&
-             (__can_query<_Q, get_completion_scheduler_t, _Envs...> || __can_query<_Q, get_completion_scheduler_t>)
-  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) operator()(const _Q& __q, _Envs&&... __envs) const noexcept {
+  template <class _Queryable, class... _Envs>
+    requires __completion_tag<_CPO> && (__can_query<_Queryable, get_completion_scheduler_t, _Envs...> ||
+                                        __can_query<_Queryable, get_completion_scheduler_t>)
+  _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) operator()(const _Queryable& __q, _Envs&&... __envs) const noexcept {
     static_assert(noexcept(execution::__try_query(__q, *this, std::forward<_Envs>(__envs)...)),
                   "get_completion_scheduler must be noexcept");
     using _Sch = decltype(execution::__try_query(__q, *this, std::forward<_Envs>(__envs)...));
@@ -98,14 +98,14 @@ struct get_completion_scheduler_t {
         execution::__try_query(__q, *this, std::forward<_Envs>(__envs)...), std::forward<_Envs>(__envs)...);
   }
 
-  template <class _Q, class... _Envs>
+  template <class _Queryable, class... _Envs>
     requires __completion_tag<_CPO> && (sizeof...(_Envs) != 0) &&
-             (!__can_query<_Q, get_completion_scheduler_t, _Envs...>) &&
-             (!__can_query<_Q, get_completion_scheduler_t>) && scheduler<_Q>
+             (!__can_query<_Queryable, get_completion_scheduler_t, _Envs...>) &&
+             (!__can_query<_Queryable, get_completion_scheduler_t>) && scheduler<_Queryable>
   _LIBCPP_HIDE_FROM_ABI static constexpr auto
-  operator()(_Q&& __q, _Envs&&...) noexcept(noexcept(auto(std::forward<_Q>(__q)))) {
-    static_assert(scheduler<remove_cvref_t<_Q>>, "get_completion_scheduler must return a scheduler");
-    return std::forward<_Q>(__q);
+  operator()(_Queryable&& __q, _Envs&&...) noexcept(noexcept(auto(std::forward<_Queryable>(__q)))) {
+    static_assert(scheduler<remove_cvref_t<_Queryable>>, "get_completion_scheduler must return a scheduler");
+    return std::forward<_Queryable>(__q);
   }
 };
 

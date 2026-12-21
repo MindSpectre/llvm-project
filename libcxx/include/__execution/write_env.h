@@ -43,6 +43,12 @@ namespace execution {
 template <class _State, class _Env>
 using __written_env = __join_env<const remove_cvref_t<_State>&, __fwd_env_t<_Env>>;
 
+// With no receiver environment, only supply an empty fallback if the
+// written state itself answers the child's entire signature dependency.
+template <class _State, class _Child>
+concept __resolves_signatures =
+    __accepts_query<remove_cvref_t<_State>, const typename __signature_query<remove_cvref_t<_Child>>::type&>;
+
 template <class _State, class _Child>
 struct __write_env_attrs {
   const _State& __state_;
@@ -84,6 +90,17 @@ struct __write_env_attrs {
                                                   std::declval<__written_env<_State, _Envs>>()...)) {
     return {};
   }
+
+  // Knowing the signatures does not in itself identify the agent of an
+  // inline completion. A schedule sender can also know the agent.
+  template <template <class> class _Query, __completion_tag _Tag>
+    requires __resolves_signatures<_State, _Child> && __signature_query<_Child>::__fixed_agent &&
+             (same_as<_Query<_Tag>, get_completion_scheduler_t<_Tag>> ||
+              same_as<_Query<_Tag>, get_completion_domain_t<_Tag>>)
+  _LIBCPP_HIDE_FROM_ABI constexpr auto query(_Query<_Tag> __tag) const noexcept
+      -> decltype(this->query(__tag, env<>{})) {
+    return this->query(__tag, env<>{});
+  }
 };
 
 struct __write_env;
@@ -102,7 +119,12 @@ struct __impls_for<__write_env> : __default_impls {
 
   template <class _Sndr, class... _Envs>
   _LIBCPP_HIDE_FROM_ABI static consteval auto __get_completion_signatures() {
-    return execution::get_completion_signatures<__child_type<_Sndr>, __written_env<__data_type<_Sndr>, _Envs>...>();
+    using _State = __data_type<_Sndr>;
+    using _Child = __child_type<_Sndr>;
+    if constexpr (sizeof...(_Envs) == 0 && __resolves_signatures<_State, _Child>)
+      return execution::get_completion_signatures<_Child, __written_env<_State, env<>>>();
+    else
+      return execution::get_completion_signatures<_Child, __written_env<_State, _Envs>...>();
   }
 
   template <class _Sndr, class... _Envs>

@@ -175,6 +175,12 @@ public:
   }
 };
 
+template <>
+struct __signature_query<decltype(run_loop().get_scheduler().schedule())> {
+  using type                          = get_stop_token_t;
+  static constexpr bool __fixed_agent = true;
+};
+
 } // namespace execution
 
 _LIBCPP_END_NAMESPACE_STD

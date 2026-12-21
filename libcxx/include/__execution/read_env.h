@@ -16,7 +16,9 @@
 #include <__execution/basic_sender.h>
 #include <__execution/completion_functions.h>
 #include <__execution/env.h>
+#include <__execution/queries.h>
 #include <__execution/scheduler_queries.h>
+#include <__execution/sender.h>
 #include <__execution/sender_env.h>
 #include <__execution/try_eval.h>
 #include <__type_traits/decay.h>
@@ -114,6 +116,14 @@ struct __read_env {
 };
 
 inline constexpr __read_env read_env{};
+
+#  if _LIBCPP_HAS_THREADS
+template <>
+struct __signature_query<__basic_sender<__read_env, get_stop_token_t>> {
+  using type                          = get_stop_token_t;
+  static constexpr bool __fixed_agent = false;
+};
+#  endif
 
 } // namespace execution
 

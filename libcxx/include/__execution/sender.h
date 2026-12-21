@@ -41,6 +41,11 @@ namespace execution {
 // [exec.snd.concepts]
 struct sender_tag {};
 
+// A library sender may identify the one query that determines its
+// completion signatures. write_env can then resolve that dependency.
+template <class _Sndr>
+struct __signature_query;
+
 template <class _Sndr>
 concept __is_sender = derived_from<typename _Sndr::sender_concept, sender_tag>;
 

@@ -35,13 +35,16 @@ struct Choice {
   using sender_concept = ex::sender_tag;
   Path path;
 
-  template <class, class>
+  template <class Self, class>
   static consteval auto get_completion_signatures() {
-    return ex::completion_signatures<ex::set_value_t(int&),
-                                     ex::set_value_t(const int&),
-                                     ex::set_value_t(bool, long),
-                                     ex::set_stopped_t(),
-                                     ex::set_error_t(int)>{};
+    if constexpr (std::is_lvalue_reference_v<Self>)
+      return ex::completion_signatures<ex::set_value_t(long)>{};
+    else
+      return ex::completion_signatures<ex::set_value_t(int&),
+                                       ex::set_value_t(const int&),
+                                       ex::set_value_t(bool, long),
+                                       ex::set_stopped_t(),
+                                       ex::set_error_t(int)>{};
   }
 
   template <class R>
@@ -126,7 +129,11 @@ int main(int, char**) {
   assert(ref && std::get<0>(*ref) == std::tuple(42));
   assert(sync_wait_with_variant(Choice{Path::const_ref}) == ref);
 
-  auto pair = sync_wait_with_variant(Choice{Path::pair});
+  // into_variant stores a copy of an lvalue and connects it as an rvalue.
+  Choice choice{Path::pair};
+  static_assert(std::is_same_v<ex::value_types_of_t<Choice&>, std::variant<std::tuple<long>>>);
+  auto pair = sync_wait_with_variant(choice);
+  static_assert(std::is_same_v<decltype(pair), std::optional<Values>>);
   assert(pair && std::get<1>(*pair) == std::tuple(true, 17L));
   assert(!sync_wait_with_variant(Choice{Path::stopped}));
 

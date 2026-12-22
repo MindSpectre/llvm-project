@@ -194,10 +194,7 @@ template <class _Tag, class _Fn, class _Child>
   requires(same_as<_Tag, then_t> || same_as<_Tag, upon_error_t> || same_as<_Tag, upon_stopped_t>) && requires {
     typename __signature_query<_Child>::type;
   }
-struct __signature_query<__basic_sender<_Tag, _Fn, _Child>> {
-  using type                          = typename __signature_query<_Child>::type;
-  static constexpr bool __fixed_agent = requires { requires __signature_query<_Child>::__fixed_agent; };
-};
+struct __signature_query<__basic_sender<_Tag, _Fn, _Child>> : __signature_query<_Child> {};
 
 template <>
 struct __impls_for<then_t> : __then_impls<set_value_t> {};

@@ -128,10 +128,14 @@ struct __stopped_as_optional_attrs {
     return {};
   }
 
-  // A run_loop schedule sender can complete with either value or stopped
-  // on the same scheduler, even through inline continuations.
+  // Both schedule and continues_on can guarantee that all channels run
+  // on one loop. The latter's input can still have arbitrary dependencies.
+  static constexpr bool __same_scheduler = requires { requires __signature_query<_Child>::__fixed_agent; } || requires {
+    requires remove_cvref_t<env_of_t<_Child>>::__same_scheduler;
+  };
+
   template <__completion_tag _First, __completion_tag... _Rest>
-    requires(sizeof...(_Rest) == 0 || __signature_query<_Child>::__fixed_agent)
+    requires(sizeof...(_Rest) == 0 || __same_scheduler)
   static _First __source(__type_list<_First, _Rest...>);
 
   template <class _Tag,
@@ -163,12 +167,25 @@ struct __impls_for<stopped_as_optional_t> : __default_impls {
 
   template <class _Sndr, class... _Envs>
   _LIBCPP_HIDE_FROM_ABI static consteval auto __get_completion_signatures() {
-    using _Lowered =
-        decltype(execution::__stopped_as_optional_transform<_Envs...>(std::declval<__child_type<_Sndr>>()));
-    if constexpr (sizeof...(_Envs) == 0 && same_as<_Lowered, __not_a_sender>)
-      return execution::__signature_error<dependent_sender_error>();
-    else
-      return execution::get_completion_signatures<_Lowered, _Envs...>();
+    using _Child = __child_type<_Sndr>;
+    using _Query = __signature_query<remove_cvref_t<_Child>>;
+    // Mapping stopped to a value can eliminate a schedule sender's only
+    // signature dependency. A throwing continuation can preserve it.
+    if constexpr (sizeof...(_Envs) == 0 && requires { typename _Query::__stoppable_env; }) {
+      if constexpr (requires {
+                      requires same_as<completion_signatures_of_t<_Sndr, env<>>,
+                                       completion_signatures_of_t<_Sndr, typename _Query::__stoppable_env>>;
+                    })
+        return execution::get_completion_signatures<_Sndr, env<>>();
+      else
+        return execution::__signature_error<dependent_sender_error>();
+    } else {
+      using _Lowered = decltype(execution::__stopped_as_optional_transform<_Envs...>(std::declval<_Child>()));
+      if constexpr (sizeof...(_Envs) == 0 && same_as<_Lowered, __not_a_sender>)
+        return execution::__signature_error<dependent_sender_error>();
+      else
+        return execution::get_completion_signatures<_Lowered, _Envs...>();
+    }
   }
 };
 

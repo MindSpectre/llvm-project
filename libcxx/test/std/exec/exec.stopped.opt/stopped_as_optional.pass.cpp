@@ -224,8 +224,35 @@ int main(int, char**) {
   assert(ex::get_completion_scheduler<set_value_t>(ex::get_env(scheduled), env) == sch);
   static_assert(
       !std::invocable<ex::get_completion_scheduler_t<set_stopped_t>, ex::env_of_t<decltype(scheduled)>, decltype(env)>);
-  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(scheduled | ex::unstoppable)>,
-                             ex::completion_signatures<set_value_t(std::optional<int>)>>);
+  using Expected = ex::completion_signatures<set_value_t(std::optional<int>)>;
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(scheduled)>, Expected>);
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(scheduled | ex::unstoppable)>, Expected>);
+
+  auto resumed = ex::continues_on(ex::just(1), sch) | ex::stopped_as_optional;
+  assert(ex::get_completion_scheduler<set_value_t>(ex::get_env(resumed), env) == sch);
+
+  // If cancellation can introduce an error, the signatures still depend on the environment.
+  auto throwing = ex::schedule(sch) | ex::then([]() noexcept { return 1; }) | ex::upon_stopped([] { return 2; }) |
+                  ex::stopped_as_optional;
+  static_assert(ex::dependent_sender<decltype(throwing)>);
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(throwing), ex::env<>>, Expected>);
+  static_assert(
+      std::same_as<ex::completion_signatures_of_t<decltype(throwing), decltype(env)>,
+                   ex::completion_signatures<set_value_t(std::optional<int>), set_error_t(std::exception_ptr)>>);
+
+  // read_env can depend on the token type even when two token types give the same result.
+  auto read    = ex::read_env(std::get_stop_token) | ex::then([](auto token) noexcept {
+                if constexpr (std::same_as<decltype(token), std::stop_token>)
+                  return 1L;
+                else
+                  return 1;
+                 });
+  auto adapted = read | ex::stopped_as_optional;
+  static_assert(ex::dependent_sender<decltype(adapted)>);
+  static_assert(ex::dependent_sender<decltype(ex::continues_on(read, sch) | ex::stopped_as_optional)>);
+  using TokenEnv = ex::prop<std::get_stop_token_t, std::stop_token>;
+  static_assert(std::same_as<ex::completion_signatures_of_t<decltype(adapted), TokenEnv>,
+                             ex::completion_signatures<set_value_t(std::optional<long>)>>);
 #endif
 
   int result  = 0;

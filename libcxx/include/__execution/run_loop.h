@@ -25,6 +25,7 @@
 #include <__mutex/mutex.h>
 #include <__mutex/unique_lock.h>
 #include <__stop_token/concepts.h>
+#include <__stop_token/inplace_stop_token.h>
 #include <__type_traits/decay.h>
 #include <__type_traits/is_nothrow_constructible.h>
 #include <__utility/forward.h>
@@ -177,6 +178,9 @@ public:
 
 template <>
 struct __signature_query<decltype(run_loop().get_scheduler().schedule())> {
+  // Only stop capability affects the signatures. This environment and
+  // env<> cover both cases, regardless of the receiver's token type.
+  using __stoppable_env               = prop<get_stop_token_t, inplace_stop_token>;
   using type                          = get_stop_token_t;
   static constexpr bool __fixed_agent = true;
 };

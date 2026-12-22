@@ -27,6 +27,8 @@
 #include <__type_traits/decay.h>
 #include <__type_traits/is_specialization.h>
 #include <__type_traits/remove_cvref.h>
+#include <__type_traits/type_identity.h>
+#include <__utility/as_const.h>
 #include <__utility/declval.h>
 #include <__utility/forward.h>
 #include <__utility/forward_like.h>
@@ -130,8 +132,22 @@ struct __on_attrs {
   // Use the final continues_on's completion sources without invoking the
   // closure or moving the child to construct a transformed sender.
   template <class... _Envs>
-  using __attrs = env_of_t<decltype(execution::__on_transform(
-      std::declval<__basic_sender<on_t, _Data, _Child>>(), std::declval<_Envs>()...))>;
+    requires(sizeof...(_Envs) <= 1)
+  _LIBCPP_HIDE_FROM_ABI static auto __attrs_for() {
+    using _Sender  = __basic_sender<on_t, _Data, _Child>;
+    using _Lowered = decltype(execution::__on_transform(std::declval<_Sender>(), std::declval<_Envs>()...));
+    // A closure can be callable only as an lvalue. Avoid instantiating
+    // that overload if the rvalue transformation already succeeded.
+    if constexpr (same_as<_Lowered, __not_a_sender> && sender<_Sender&>) {
+      using _Lvalue = decltype(execution::__on_transform(std::declval<_Sender&>(), std::declval<_Envs>()...));
+      return type_identity<env_of_t<_Lvalue>>{};
+    } else {
+      return type_identity<env_of_t<_Lowered>>{};
+    }
+  }
+
+  template <class... _Envs>
+  using __attrs = typename decltype(__attrs_for<_Envs...>())::type;
 
   template <__completion_tag _Tag, class... _Envs>
   _LIBCPP_HIDE_FROM_ABI static constexpr auto query(get_completion_domain_t<_Tag> __tag, _Envs&&... __envs) noexcept
@@ -146,7 +162,7 @@ struct __on_attrs {
       if constexpr (scheduler<_Data>)
         return execution::get_start_scheduler(__envs...);
       else
-        return execution::get_completion_scheduler<set_value_t>(__attrs_.__env_, __envs...);
+        return execution::get_completion_scheduler<set_value_t>(__attrs_.__env_, std::as_const(__envs)...);
     }();
     if constexpr (__attrs<_Envs...>::template __sources<_Tag, _Envs...>::__success)
       return __orig;

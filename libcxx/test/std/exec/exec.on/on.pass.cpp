@@ -78,6 +78,14 @@ struct Env {
   constexpr Scheduler query(ex::get_scheduler_t) const noexcept { return {4}; }
 };
 
+struct Overloaded : Scheduler::Task {
+  struct Attributes {
+    constexpr Scheduler query(ex::get_completion_scheduler_t<set_value_t>, const Env&) const noexcept { return {3}; }
+    constexpr Scheduler query(ex::get_completion_scheduler_t<set_value_t>, Env&) const noexcept { return {-4}; }
+  };
+  constexpr Attributes get_env() const noexcept { return {}; }
+};
+
 struct Receiver {
   using receiver_concept = ex::receiver_tag;
   int& result;
@@ -133,6 +141,9 @@ static_assert(!ex::sender_in<Missing, ex::env<>>);
 using LvalueSender = decltype(ex::on(ex::schedule(Scheduler{}), Scheduler{}, LvalueOnly{}));
 static_assert(ex::sender_in<LvalueSender&, Env>);
 static_assert(!ex::sender_in<LvalueSender, Env>);
+using LvalueAttrs = ex::env_of_t<LvalueSender&>;
+static_assert(std::is_invocable_r_v<Scheduler, ex::get_completion_scheduler_t<set_value_t>, LvalueAttrs, Env>);
+static_assert(std::is_invocable_r_v<Success, ex::get_completion_domain_t<set_value_t>, LvalueAttrs, Env>);
 static_assert(!std::is_invocable_v<Bound&, Input>);
 static_assert(std::is_invocable_v<Bound, Input>);
 static_assert(!CanTransform<int>);
@@ -215,6 +226,12 @@ constexpr bool test() {
   static_assert(
       std::is_same_v<decltype(ex::get_completion_domain<set_value_t>(ex::get_env(direct), env, env)), Success>);
   assert(run(direct) == 17);
+
+  // Transformation observes a const environment even for a mutable query argument.
+  auto overloaded = ex::on(Overloaded{{3}}, sch, ex::then([]() noexcept { return 17; }));
+  assert(run(overloaded) == 17);
+  assert(ex::get_completion_scheduler<set_value_t>(ex::get_env(overloaded), env).id == 3);
+  assert(ex::get_completion_scheduler<set_value_t>(ex::get_env(overloaded), Env{}).id == 3);
 
   bool called = false;
   auto f      = [&]() noexcept {

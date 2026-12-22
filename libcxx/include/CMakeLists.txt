@@ -386,6 +386,7 @@ set(files
   __execution/is_execution_policy.h
   __execution/just.h
   __execution/let.h
+  __execution/on.h
   __execution/operation_state.h
   __execution/product_type.h
   __execution/queries.h

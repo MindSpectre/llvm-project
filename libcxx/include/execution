@@ -172,6 +172,7 @@ namespace std::execution {
 
   struct starts_on_t { unspecified };
   struct continues_on_t { unspecified };
+  struct on_t { unspecified };
   struct schedule_from_t { unspecified };
   struct then_t { unspecified };
   struct upon_error_t { unspecified };
@@ -188,6 +189,7 @@ namespace std::execution {
   inline constexpr unspecified write_env{};
   inline constexpr starts_on_t starts_on{};
   inline constexpr continues_on_t continues_on{};
+  inline constexpr on_t on{};
   inline constexpr schedule_from_t schedule_from{};
   inline constexpr then_t then{};
   inline constexpr upon_error_t upon_error{};
@@ -291,6 +293,7 @@ namespace std {
 #    include <__execution/into_variant.h>
 #    include <__execution/just.h>
 #    include <__execution/let.h>
+#    include <__execution/on.h>
 #    include <__execution/operation_state.h>
 #    include <__execution/product_type.h>
 #    include <__execution/queries.h>

@@ -158,6 +158,8 @@ export namespace std::execution {
   using std::execution::let_stopped_t;
   using std::execution::let_value;
   using std::execution::let_value_t;
+  using std::execution::on;
+  using std::execution::on_t;
   using std::execution::schedule_from;
   using std::execution::schedule_from_t;
   using std::execution::sender_adaptor_closure;

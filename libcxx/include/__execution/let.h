@@ -206,10 +206,15 @@ struct __let_attrs {
 
   // The first child's attributes are available now. The returned sender
   // does not exist until the continuation runs, so only its domain is known.
-  template <__completion_tag _Source>
-  static _Source __single(__type_list<_Source>);
+  // Multiple channels of the first child can share a known scheduler,
+  // e.g. when stopped_as_error maps cancellation to an existing error.
+  template <__completion_tag _First, __completion_tag... _Rest>
+    requires(
+        sizeof...(_Rest) == 0 || requires { requires __signature_query<_Child>::__fixed_agent; } ||
+        requires { requires remove_cvref_t<env_of_t<_Child>>::__same_scheduler; })
+  static _First __source(__type_list<_First, _Rest...>);
 
-  template <class _Tag, class... _Envs, class _Source = decltype(__single(__sources<_Tag, _Envs...>()))>
+  template <class _Tag, class... _Envs, class _Source = decltype(__source(__sources<_Tag, _Envs...>()))>
   _LIBCPP_HIDE_FROM_ABI constexpr auto query(get_completion_scheduler_t<_Tag>, _Envs&&... __envs) const noexcept
       -> decltype(execution::get_completion_scheduler<_Source>(
           __attrs_.__env_, __fwd_env_t<_Envs&&>{std::forward<_Envs>(__envs)}...)) {

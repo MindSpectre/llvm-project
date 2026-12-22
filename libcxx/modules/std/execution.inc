@@ -165,6 +165,8 @@ export namespace std::execution {
   using std::execution::sender_adaptor_closure;
   using std::execution::starts_on;
   using std::execution::starts_on_t;
+  using std::execution::stopped_as_error;
+  using std::execution::stopped_as_error_t;
   using std::execution::stopped_as_optional;
   using std::execution::stopped_as_optional_t;
   using std::execution::then;

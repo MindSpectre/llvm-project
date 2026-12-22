@@ -195,6 +195,14 @@ struct __continues_on_state {
 
 struct continues_on_t;
 
+// When the input signatures are independent of the receiver, a loop's
+// schedule operation is the only remaining source of stop dependence.
+template <class _Sch, class _Child>
+  requires __continues_on_attrs<_Sch, _Child>::__same_scheduler && sender_in<_Child&&> && requires {
+    typename __signature_query<schedule_result_t<_Sch&>>::__stoppable_env;
+  }
+struct __signature_query<__basic_sender<continues_on_t, _Sch, _Child>> : __signature_query<schedule_result_t<_Sch&>> {};
+
 template <>
 struct __impls_for<continues_on_t> : __default_impls {
   static constexpr auto __get_attrs = []<class _Sch, class _Child>(const _Sch& __sch, const _Child& __child) noexcept {

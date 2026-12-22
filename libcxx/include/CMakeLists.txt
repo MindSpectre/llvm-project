@@ -401,6 +401,7 @@ set(files
   __execution/sender_adaptor_closure.h
   __execution/sender_env.h
   __execution/starts_on.h
+  __execution/stopped_as_error.h
   __execution/stopped_as_optional.h
   __execution/then.h
   __execution/try_eval.h

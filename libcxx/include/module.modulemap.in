@@ -1291,6 +1291,7 @@ module std {
     header "__execution/sender.h"
     header "__execution/sender_adaptor_closure.h"
     header "__execution/sender_env.h"
+    header "__execution/starts_on.h"
     header "__execution/then.h"
     header "__execution/try_eval.h"
     header "__execution/when_all.h"

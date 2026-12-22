@@ -170,6 +170,7 @@ namespace std::execution {
   template<class-type D>
     struct sender_adaptor_closure {};
 
+  struct starts_on_t { unspecified };
   struct continues_on_t { unspecified };
   struct schedule_from_t { unspecified };
   struct then_t { unspecified };
@@ -185,6 +186,7 @@ namespace std::execution {
   struct when_all_t { unspecified };
 
   inline constexpr unspecified write_env{};
+  inline constexpr starts_on_t starts_on{};
   inline constexpr continues_on_t continues_on{};
   inline constexpr schedule_from_t schedule_from{};
   inline constexpr then_t then{};
@@ -302,6 +304,7 @@ namespace std {
 #    include <__execution/sender.h>
 #    include <__execution/sender_adaptor_closure.h>
 #    include <__execution/sender_env.h>
+#    include <__execution/starts_on.h>
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/when_all.h>

@@ -399,6 +399,7 @@ set(files
   __execution/sender.h
   __execution/sender_adaptor_closure.h
   __execution/sender_env.h
+  __execution/starts_on.h
   __execution/then.h
   __execution/try_eval.h
   __execution/when_all.h

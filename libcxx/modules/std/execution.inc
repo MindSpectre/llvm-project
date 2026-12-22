@@ -161,6 +161,8 @@ export namespace std::execution {
   using std::execution::schedule_from;
   using std::execution::schedule_from_t;
   using std::execution::sender_adaptor_closure;
+  using std::execution::starts_on;
+  using std::execution::starts_on_t;
   using std::execution::then;
   using std::execution::then_t;
   using std::execution::upon_error;

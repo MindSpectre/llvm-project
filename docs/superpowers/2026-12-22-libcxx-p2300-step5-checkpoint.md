@@ -1,6 +1,6 @@
 # libc++ P2300 step 5 review
 
-From `4c22a5005fbe` to `61c07f935236`, experimental C++26 `<execution>`
+From `4c22a5005fbe` to `fffaf7497098`, experimental C++26 `<execution>`
 and `import std` gain six sender adaptors in `std::execution` and two
 consumers in `std::this_thread`. The [pinned version synopsis](https://github.com/cplusplus/draft/blob/ab4b978e6fe44d3591758db789de9f3c59770f26/source/support.tex)
 gives `202506L` for `__cpp_lib_senders`. Only the metadata changed for this macro.
@@ -44,6 +44,15 @@ both waits require thread support in this implementation.
   Using the original sender's signatures can give the wrong alternatives
   when the adaptor [copies an lvalue and connects the copy as an rvalue](../../libcxx/test/std/exec/exec.sync.wait.var/sync_wait_with_variant.pass.cpp).
   The result alias in `[exec.sync.wait.var]` needs wording review.
+
+The pinned draft specifies `get_start_scheduler` and `get_domain` for
+`SCHED-ENV(s)`. libc++ also answers `query(get_scheduler)` with a copy of
+`s`. This affects `let_value` continuations with a known completion scheduler,
+including the child of `starts_on`. The child can read the scheduler with
+`read_env(get_scheduler)`, while `get_delegation_scheduler` still comes
+from the outer receiver. Inline senders keep the draft's `get_scheduler(env)`
+lookup. With `sync_wait` on a third thread, an inline child started on A
+can therefore run an `on` closure on B and resume on A.
 
 Both waits dispatch through `apply_sender` with the original sender and
 require the exact result type. If the value completion domain query is
@@ -97,9 +106,10 @@ destroyed the operation during completion.
 ## Reproducing the checks
 
 Set `after` to an absolute build directory for the tested revision
-`61c07f935236` or a later revision containing the wait-state visibility
-fix. Set `before` to a matching build at `4c22a5005fbe`. Run in Bash
-from the source root of the revision selected for `after`.
+`fffaf7497098` or a later revision containing both the wait-state visibility
+fix and the scheduler environment correction. Set `before` to a matching
+build at `4c22a5005fbe`. Run in Bash from the source root of the revision
+selected for `after`.
 
 ```bash
 cmake -S runtimes -B "$after" -G Ninja -DCMAKE_BUILD_TYPE=Release \

@@ -140,20 +140,24 @@ on both compilers.
 | `sync_wait` result, `optional<tuple<int>>` | 8/4 |
 | `sync_wait_t`, `sync_wait_with_variant_t` | 1/1 each |
 
-All four Clang/GCC pairings returned 42, 43 and 44. The final check
-verifies that work ran on the worker and the next continuation ran on the
-caller. `nm -C` shows the private scheduler type in `build` and the nested
-sender type in `consume`.
+All four Clang/GCC pairings returned 42, 43 and 44. The caller caught
+`-1` thrown on the worker. A separate check verified that work ran on the
+worker and the next continuation ran on the caller. These checks also
+passed with the provider built as a shared object at `-O0` and `-O2` and
+the client built at `-O2`.
 
-All four pairings also passed with the provider compiled with `-fPIC`
-and linked separately using `clang++ -shared -Wl,-z,defs`. On the Clang
-provider, `nm -DC --defined-only` also shows one weak definition of the
-implicit `__sync_wait_state` destructor. This symbol belongs to the
-provider shared object. The exports of `libc++.so.1` remain unchanged.
-Client interfaces that expose these types depend on the headers and
-configuration. These observations imply no ABI guarantee.
+At `c8cf6a9de833`, both providers exported weak definitions of the implicit
+`__sync_wait_state` constructor and destructor at `-O0`. GCC also exported
+a `std::addressof` specialization for that state. At `-O2` only Clang
+exposed the state, through its destructor. With `_LIBCPP_HIDDEN` on the
+private state, neither compiler exports a symbol naming it at either level.
+Both still export `build` and `consume` with the same mangled names.
+These signatures expose the private scheduler and nested sender types
+and depend on the headers and configuration. There is no ABI guarantee.
 
-Save as `probe.cpp` and run the commands in its directory.
+Save as `probe.cpp` and run the commands in its directory. To reproduce
+the earlier exports, repeat with `after` set to a build at `c8cf6a9de833`.
+The final symbol check should fail there.
 
 ```cpp
 #include <cassert>
@@ -170,7 +174,11 @@ namespace ex = std::execution;
 namespace th = std::this_thread;
 struct add {
   int x;
-  int operator()(int n) && noexcept { return n + x; }
+  int operator()(int n) && {
+    if (n < 0)
+      throw n;
+    return n + x;
+  }
 };
 using sch = decltype(std::declval<ex::run_loop&>().get_scheduler());
 using input = decltype(ex::just(40) | ex::then(add{2}));
@@ -196,6 +204,13 @@ int main() {
   assert(b && std::get<0>(*b) == 43);
   assert(c && std::get<0>(*c) == 44);
 
+  try {
+    consume(build(s, -1));
+    assert(false);
+  } catch (int error) {
+    assert(error == -1);
+  }
+
   auto home = th::get_id();
   auto job = ex::on(s, ex::just() | ex::then([] { return th::get_id(); }))
            | ex::then([&](auto id) { return id == worker.get_id() && th::get_id() == home; });
@@ -213,18 +228,35 @@ int main() {
 
 ```bash
 set -eu
-flags=(-std=c++26 -D_LIBCPP_ENABLE_EXPERIMENTAL -O2 -pthread -nostdinc++
+flags=(-std=c++26 -D_LIBCPP_ENABLE_EXPERIMENTAL -pthread -nostdinc++
        -isystem "$after/libcxx/test-suite-install/include/c++/v1")
+link=(-pthread -nostdlib++ -L"$after/lib" -Wl,-rpath,"$after/lib" -lc++)
 for cc in clang++ g++; do
-  "$cc" "${flags[@]}" -DPROVIDER -c probe.cpp -o "provider-$cc.o"
-  "$cc" "${flags[@]}" -c probe.cpp -o "client-$cc.o"
+  "$cc" "${flags[@]}" -O2 -DPROVIDER -c probe.cpp -o "provider-$cc.o"
+  "$cc" "${flags[@]}" -O2 -c probe.cpp -o "client-$cc.o"
 done
 nm -C provider-clang++.o client-g++.o | grep -E ' (T|U) (build|consume)\('
+bad=0
 for p in clang++ g++; do
   for c in clang++ g++; do
-    clang++ -pthread -nostdlib++ "provider-$p.o" "client-$c.o" \
-      -L"$after/lib" -Wl,-rpath,"$after/lib" -lc++ -o probe
+    clang++ "provider-$p.o" "client-$c.o" "${link[@]}" -o probe
     ./probe
   done
+  for opt in -O0 -O2; do
+    so="provider-$p$opt.so"
+    "$p" "${flags[@]}" "$opt" -fPIC -DPROVIDER -c probe.cpp -o "$so.o"
+    clang++ -shared -Wl,-z,defs "$so.o" "${link[@]}" -o "$so"
+    nm -DC --defined-only "$so" > "$so.sym"
+    grep ' T build(' "$so.sym"
+    grep ' T consume(' "$so.sym"
+    if grep -H __sync_wait_state "$so.sym"; then
+      bad=1
+    fi
+    for c in clang++ g++; do
+      clang++ "client-$c.o" "./$so" "${link[@]}" -o probe
+      ./probe
+    done
+  done
 done
+test "$bad" = 0
 ```

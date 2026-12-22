@@ -80,7 +80,7 @@ _LIBCPP_HIDE_FROM_ABI constexpr auto __apply_sync_wait(_Sndr&& __sndr) {
 }
 
 template <class _Sndr>
-struct __sync_wait_state {
+struct _LIBCPP_HIDDEN __sync_wait_state {
   execution::run_loop __loop_;
   exception_ptr __error_;
   __sync_wait_result_t<_Sndr> __result_;

@@ -17,6 +17,7 @@
 #include <execution>
 #include <memory>
 #include <stop_token>
+#include <type_traits>
 #include <utility>
 
 #include "test_macros.h"
@@ -61,6 +62,25 @@ struct ValueDomain {};
 struct StopDomain {};
 struct ErrorDomain {};
 struct Query : std::forwarding_query_t {};
+
+struct QualifiedSender {
+  using sender_concept = ex::sender_tag;
+
+  template <class Self>
+    requires(!std::is_lvalue_reference_v<Self>)
+  static consteval auto get_completion_signatures() {
+    return ex::completion_signatures<set_value_t(int)>{};
+  }
+
+  template <class Self, class Env>
+    requires std::is_lvalue_reference_v<Self>
+  static consteval auto get_completion_signatures() {
+    if constexpr (requires(const Env& env) { env.query(Query{}); })
+      return ex::completion_signatures<set_value_t(long)>{};
+    else
+      return ex::completion_signatures<set_value_t(int)>{};
+  }
+};
 
 struct Attributes {
   constexpr int query(Query) const noexcept { return 42; }
@@ -253,6 +273,22 @@ int main(int, char**) {
   // Cancellation now adds no new signatures.
   static_assert(std::same_as<ex::completion_signatures_of_t<decltype(mapped)>,
                              ex::completion_signatures<set_value_t(), set_error_t(std::exception_ptr)>>);
+  // Replacing the loop's stop token cannot resolve the other query needed
+  // by an lvalue input, even when the rvalue input has fixed signatures.
+  auto qualified = ex::continues_on(QualifiedSender{}, sch);
+  using Written  = decltype(qualified | ex::unstoppable);
+  using Joined   = decltype(ex::when_all(qualified));
+  static_assert(ex::dependent_sender<Written&>);
+  static_assert(ex::dependent_sender<const Written&>);
+  static_assert(ex::dependent_sender<Joined&>);
+  static_assert(
+      std::same_as<ex::completion_signatures_of_t<Written&, ex::env<>>, ex::completion_signatures<set_value_t(int)>>);
+  static_assert(
+      std::same_as<ex::completion_signatures_of_t<Written&, Attributes>, ex::completion_signatures<set_value_t(long)>>);
+  auto moved = ex::continues_on(ex::just(std::make_unique<int>()), sch) | ex::unstoppable;
+  static_assert(
+      std::same_as<ex::completion_signatures_of_t<decltype(moved)>, ex::completion_signatures<set_value_t(Error)>>);
+
   auto read = ex::read_env(std::get_stop_token);
   static_assert(ex::dependent_sender<decltype(read | ex::stopped_as_error(1))>);
   static_assert(ex::dependent_sender<decltype(ex::continues_on(read, sch) | ex::stopped_as_error(1))>);

@@ -195,12 +195,14 @@ struct __continues_on_state {
 
 struct continues_on_t;
 
-// When the input signatures are independent of the receiver, a loop's
-// schedule operation is the only remaining source of stop dependence.
+// The signature query is shared by all cvref qualifications of the sender.
+// Before attributing the dependency to the loop alone, check that the input's
+// signatures are independent of the receiver in every supported category.
 template <class _Sch, class _Child>
-  requires __continues_on_attrs<_Sch, _Child>::__same_scheduler && sender_in<_Child&&> && requires {
-    typename __signature_query<schedule_result_t<_Sch&>>::__stoppable_env;
-  }
+  requires __continues_on_attrs<_Sch, _Child>::__same_scheduler &&
+           requires { typename __signature_query<schedule_result_t<_Sch&>>::__stoppable_env; } && sender_in<_Child&&> &&
+           (!sender<_Child&> || sender_in<_Child&>) && (!sender<const _Child&> || sender_in<const _Child&>) &&
+           (!sender<const _Child &&> || sender_in<const _Child &&>)
 struct __signature_query<__basic_sender<continues_on_t, _Sch, _Child>> : __signature_query<schedule_result_t<_Sch&>> {};
 
 template <>

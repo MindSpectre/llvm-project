@@ -1663,10 +1663,7 @@ feature_test_macros = [
         },
         {
             "name": "__cpp_lib_senders",
-            "values": {
-                "c++26": 202406,  # P2300R10 std::execution
-                # "c++26": 202506,  # P3570R2 optional variants in sender/receiver
-            },
+            "values": {"c++26": 202506},  # P2300R10 and P3570R2
             "headers": ["execution"],
             "unimplemented": True,
         },

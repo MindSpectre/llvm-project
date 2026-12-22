@@ -228,8 +228,9 @@ struct __when_all_attrs {
   // its channels. Keep the child index even for equal sender types.
   using _Attrs = remove_cvref_t<env_of_t<_Last>>;
   template <class _Source, class... _Others>
-    requires(sizeof...(_Others) == 0 ||
-             requires { requires same_as<typename _Attrs::__all_completions_on_self, _Attrs>; })
+    requires(
+        sizeof...(_Others) == 0 || requires { requires __signature_query<_Last>::__fixed_agent; } ||
+        requires { requires same_as<typename _Attrs::__all_completions_on_self, _Attrs>; })
   static auto __single(__when_all_pack<__last_source<_Source>, __last_source<_Others>...>) -> _Source;
 
   template <__completion_tag _Tag, class... _Envs, class _Source = decltype(__single(__sources<_Tag, _Envs...>()))>

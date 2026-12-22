@@ -179,6 +179,8 @@ export namespace std::execution {
   using std::execution::unstoppable;
   using std::execution::when_all;
   using std::execution::when_all_t;
+  using std::execution::when_all_with_variant;
+  using std::execution::when_all_with_variant_t;
 #  endif
   using std::execution::write_env;
 

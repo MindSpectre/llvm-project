@@ -407,6 +407,7 @@ set(files
   __execution/try_eval.h
   __execution/unstoppable.h
   __execution/when_all.h
+  __execution/when_all_with_variant.h
   __execution/with_awaitable_senders.h
   __execution/write_env.h
   __expected/bad_expected_access.h

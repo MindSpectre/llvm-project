@@ -50,6 +50,11 @@ namespace execution {
 // [exec.into.variant]
 struct into_variant_t;
 
+// Mapping values into a variant preserves the child's signature dependency.
+template <class _Child>
+  requires requires { typename __signature_query<_Child>::type; }
+struct __signature_query<__basic_sender<into_variant_t, __empty_data, _Child>> : __signature_query<_Child> {};
+
 // The converting constructor of variant moves the selected tuple into place.
 // Check that alternative in isolation, since another may fail CHECK-TYPES.
 template <class... _Args>

@@ -12,11 +12,11 @@
 
 #include <__concepts/constructible.h>
 #include <__concepts/convertible_to.h>
-#include <__concepts/same_as.h>
 #include <__config>
 #include <__coroutine/coroutine_handle.h>
 #include <__exception/exception_ptr.h>
 #include <__exception/operations.h>
+#include <__execution/as_except_ptr.h>
 #include <__execution/awaitable.h>
 #include <__execution/connect.h>
 #include <__execution/domain.h>
@@ -27,8 +27,6 @@
 #include <__execution/receiver.h>
 #include <__execution/scheduler_queries.h>
 #include <__memory/addressof.h>
-#include <__system_error/error_code.h>
-#include <__system_error/system_error.h>
 #include <__type_traits/add_reference.h>
 #include <__type_traits/conditional.h>
 #include <__type_traits/decay.h>
@@ -52,17 +50,6 @@ _LIBCPP_PUSH_MACROS
 _LIBCPP_BEGIN_NAMESPACE_STD
 
 namespace execution {
-
-// [exec.general], AS-EXCEPT-PTR
-template <class _Error>
-_LIBCPP_HIDE_FROM_ABI exception_ptr __as_except_ptr(_Error&& __err) {
-  if constexpr (same_as<decay_t<_Error>, exception_ptr>)
-    return std::forward<_Error>(__err);
-  else if constexpr (same_as<decay_t<_Error>, error_code>)
-    return std::make_exception_ptr(system_error(std::forward<_Error>(__err)));
-  else
-    return std::make_exception_ptr(std::forward<_Error>(__err));
-}
 
 // [exec.as.awaitable]
 template <class _Promise>

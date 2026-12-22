@@ -368,6 +368,7 @@ set(files
   __exception/operations.h
   __exception/terminate.h
   __execution/as_awaitable.h
+  __execution/as_except_ptr.h
   __execution/awaitable.h
   __execution/basic_sender.h
   __execution/bulk.h
@@ -403,6 +404,7 @@ set(files
   __execution/starts_on.h
   __execution/stopped_as_error.h
   __execution/stopped_as_optional.h
+  __execution/sync_wait.h
   __execution/then.h
   __execution/try_eval.h
   __execution/unstoppable.h

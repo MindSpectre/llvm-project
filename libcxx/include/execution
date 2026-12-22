@@ -243,6 +243,12 @@ namespace std::execution {
     struct with_awaitable_senders;
 }
 
+namespace std::this_thread {
+  // [exec.consumers], consumers (since C++26)
+  struct sync_wait_t { unspecified };
+  inline constexpr sync_wait_t sync_wait{};
+}
+
 namespace std {
   template <class T>
   struct is_execution_policy;
@@ -284,6 +290,7 @@ namespace std {
 
 #  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
 #    include <__execution/as_awaitable.h>
+#    include <__execution/as_except_ptr.h>
 #    include <__execution/awaitable.h>
 #    include <__execution/basic_sender.h>
 #    include <__execution/bulk.h>
@@ -317,6 +324,7 @@ namespace std {
 #    include <__execution/starts_on.h>
 #    include <__execution/stopped_as_error.h>
 #    include <__execution/stopped_as_optional.h>
+#    include <__execution/sync_wait.h>
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/unstoppable.h>

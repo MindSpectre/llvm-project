@@ -210,4 +210,12 @@ export namespace std::execution {
   // [exec.with.awaitable.senders], coroutine utility with_awaitable_senders
   using std::execution::with_awaitable_senders;
 } // namespace std::execution
+
+#  if _LIBCPP_HAS_THREADS
+export namespace std::this_thread {
+  // [exec.consumers], consumers
+  using std::this_thread::sync_wait;
+  using std::this_thread::sync_wait_t;
+} // namespace std::this_thread
+#  endif
 #endif

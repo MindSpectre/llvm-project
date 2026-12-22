@@ -1260,6 +1260,7 @@ module std {
   module execution {
     header "execution"
     header "__execution/as_awaitable.h"
+    header "__execution/as_except_ptr.h"
     header "__execution/awaitable.h"
     header "__execution/basic_sender.h"
     header "__execution/bulk.h"
@@ -1295,6 +1296,7 @@ module std {
     header "__execution/starts_on.h"
     header "__execution/stopped_as_error.h"
     header "__execution/stopped_as_optional.h"
+    header "__execution/sync_wait.h"
     header "__execution/then.h"
     header "__execution/try_eval.h"
     header "__execution/unstoppable.h"

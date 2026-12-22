@@ -1297,6 +1297,7 @@ module std {
     header "__execution/stopped_as_error.h"
     header "__execution/stopped_as_optional.h"
     header "__execution/sync_wait.h"
+    header "__execution/sync_wait_with_variant.h"
     header "__execution/then.h"
     header "__execution/try_eval.h"
     header "__execution/unstoppable.h"

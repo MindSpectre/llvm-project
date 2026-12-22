@@ -246,7 +246,10 @@ namespace std::execution {
 namespace std::this_thread {
   // [exec.consumers], consumers (since C++26)
   struct sync_wait_t { unspecified };
+  struct sync_wait_with_variant_t { unspecified };
+
   inline constexpr sync_wait_t sync_wait{};
+  inline constexpr sync_wait_with_variant_t sync_wait_with_variant{};
 }
 
 namespace std {
@@ -325,6 +328,7 @@ namespace std {
 #    include <__execution/stopped_as_error.h>
 #    include <__execution/stopped_as_optional.h>
 #    include <__execution/sync_wait.h>
+#    include <__execution/sync_wait_with_variant.h>
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/unstoppable.h>

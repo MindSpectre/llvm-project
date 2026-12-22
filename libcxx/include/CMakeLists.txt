@@ -405,6 +405,7 @@ set(files
   __execution/stopped_as_error.h
   __execution/stopped_as_optional.h
   __execution/sync_wait.h
+  __execution/sync_wait_with_variant.h
   __execution/then.h
   __execution/try_eval.h
   __execution/unstoppable.h

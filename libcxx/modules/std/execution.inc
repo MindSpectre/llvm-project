@@ -216,6 +216,8 @@ export namespace std::this_thread {
   // [exec.consumers], consumers
   using std::this_thread::sync_wait;
   using std::this_thread::sync_wait_t;
+  using std::this_thread::sync_wait_with_variant;
+  using std::this_thread::sync_wait_with_variant_t;
 } // namespace std::this_thread
 #  endif
 #endif

@@ -93,12 +93,12 @@ struct __sync_wait_receiver {
 
   _LIBCPP_HIDE_FROM_ABI __sync_wait_env get_env() const noexcept { return {std::addressof(__state_->__loop_)}; }
 
-  template <class _Fn>
-  _LIBCPP_HIDE_FROM_ABI void __complete(_Fn __store) noexcept {
+  template <class... _Args>
+  _LIBCPP_HIDE_FROM_ABI void set_value(_Args&&... __args) && noexcept {
 #  if _LIBCPP_HAS_EXCEPTIONS
     try {
 #  endif
-      __store();
+      __state_->__result_.emplace(std::forward<_Args>(__args)...);
 #  if _LIBCPP_HAS_EXCEPTIONS
     } catch (...) {
       __state_->__error_ = std::current_exception();
@@ -108,14 +108,10 @@ struct __sync_wait_receiver {
     __state_->__loop_.finish();
   }
 
-  template <class... _Args>
-  _LIBCPP_HIDE_FROM_ABI void set_value(_Args&&... __args) && noexcept {
-    __complete([&] { __state_->__result_.emplace(std::forward<_Args>(__args)...); });
-  }
-
   template <class _Error>
   _LIBCPP_HIDE_FROM_ABI void set_error(_Error&& __err) && noexcept {
-    __complete([&] { __state_->__error_ = execution::__as_except_ptr(std::forward<_Error>(__err)); });
+    __state_->__error_ = execution::__as_except_ptr(std::forward<_Error>(__err));
+    __state_->__loop_.finish();
   }
 
   _LIBCPP_HIDE_FROM_ABI void set_stopped() && noexcept { __state_->__loop_.finish(); }

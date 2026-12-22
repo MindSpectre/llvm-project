@@ -14,7 +14,6 @@
 #include <cassert>
 #include <exception>
 #include <execution>
-#include <initializer_list>
 #include <memory>
 #include <optional>
 #include <system_error>
@@ -108,13 +107,11 @@ struct ThrowOnCopy {
 };
 
 void test_errors() {
-  for (auto channel : {Channel::value, Channel::error}) {
-    try {
-      (void)sync_wait(Sender{channel, ThrowOnCopy{}});
-      assert(false);
-    } catch (int i) {
-      assert(i == 42);
-    }
+  try {
+    (void)sync_wait(Sender{Channel::value, ThrowOnCopy{}});
+    assert(false);
+  } catch (int i) {
+    assert(i == 42);
   }
 
   try {

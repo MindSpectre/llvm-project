@@ -165,6 +165,10 @@ constexpr bool test() {
   ex::start(op);
   assert(result == 42);
 
+  auto mixed = ex::starts_on(sch, ex::just_error(42));
+  static_assert(
+      !std::is_invocable_v<ex::get_completion_scheduler_t<set_error_t>, ex::env_of_t<decltype(mixed)>, ex::env<>>);
+
   auto external = ex::starts_on(sch, ex::schedule(Scheduler{3}));
   assert(ex::get_completion_scheduler<set_value_t>(ex::get_env(external)).id == 3);
 

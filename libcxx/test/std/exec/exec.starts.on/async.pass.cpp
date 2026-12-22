@@ -56,6 +56,9 @@ void test(bool cancel) {
   auto attrs = ex::get_env(sender);
   assert(ex::get_completion_scheduler<ex::set_value_t>(attrs, receiver.get_env()) == sch);
   assert(ex::get_completion_scheduler<ex::set_stopped_t>(attrs, receiver.get_env()) == sch);
+  // Both cancellation and an inline stopped completion run on this loop.
+  auto stopped = ex::starts_on(sch, ex::just_stopped());
+  assert(ex::get_completion_scheduler<ex::set_stopped_t>(ex::get_env(stopped), receiver.get_env()) == sch);
   auto op = ex::connect(std::move(sender), receiver);
   assert(started == std::thread::id());
   ex::start(op);
@@ -78,6 +81,10 @@ int main(int, char**) {
   ex::run_loop loop, other;
   auto sender = ex::starts_on(loop.get_scheduler(), ex::schedule(other.get_scheduler()));
   assert(ex::get_completion_scheduler<ex::set_value_t>(ex::get_env(sender), ex::env<>{}) == other.get_scheduler());
+
+  static_assert(!std::is_invocable_v<ex::get_completion_scheduler_t<ex::set_stopped_t>,
+                                     ex::env_of_t<decltype(sender)>,
+                                     ex::env_of_t<Receiver>>);
 
   int result = 0;
   auto op    = ex::connect(ex::starts_on(loop.get_scheduler(), ex::just_error(7)), Receiver{{}, result});

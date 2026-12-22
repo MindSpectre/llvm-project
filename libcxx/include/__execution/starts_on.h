@@ -104,7 +104,13 @@ struct __starts_on_attrs {
   template <class _Tag, class... _Envs>
   using __sources = typename _Attrs::template __sources<_Tag, _Envs...>;
 
-  template <class _Tag, class... _Envs, class _Source = decltype(_Attrs::__single(__sources<_Tag, _Envs...>()))>
+  // Cancellation and an inline stopped completion can both originate
+  // on the same run_loop. Only combine channels of the scheduling step.
+  template <__completion_tag _First, __completion_tag... _Rest>
+    requires(sizeof...(_Rest) == 0 || decltype(__schedule_)::__same_scheduler)
+  static _First __source(__type_list<_First, _Rest...>);
+
+  template <class _Tag, class... _Envs, class _Source = decltype(__source(__sources<_Tag, _Envs...>()))>
   _LIBCPP_HIDE_FROM_ABI constexpr auto query(get_completion_scheduler_t<_Tag>, _Envs&&... __envs) const noexcept
       -> decltype(execution::get_completion_scheduler<_Source>(
           __schedule_, __fwd_env_t<_Envs&&>{std::forward<_Envs>(__envs)}...)) {

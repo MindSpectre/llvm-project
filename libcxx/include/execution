@@ -184,6 +184,7 @@ namespace std::execution {
   struct bulk_chunked_t { unspecified };
   struct bulk_unchunked_t { unspecified };
   struct into_variant_t { unspecified };
+  struct stopped_as_optional_t { unspecified };
   struct when_all_t { unspecified };
 
   inline constexpr unspecified write_env{};
@@ -202,6 +203,7 @@ namespace std::execution {
   inline constexpr bulk_chunked_t bulk_chunked{};
   inline constexpr bulk_unchunked_t bulk_unchunked{};
   inline constexpr into_variant_t into_variant{};
+  inline constexpr stopped_as_optional_t stopped_as_optional{};
   inline constexpr when_all_t when_all{};
 
   // [exec.cmplsig], completion signatures (since C++26)
@@ -309,6 +311,7 @@ namespace std {
 #    include <__execution/sender_adaptor_closure.h>
 #    include <__execution/sender_env.h>
 #    include <__execution/starts_on.h>
+#    include <__execution/stopped_as_optional.h>
 #    include <__execution/then.h>
 #    include <__execution/try_eval.h>
 #    include <__execution/unstoppable.h>

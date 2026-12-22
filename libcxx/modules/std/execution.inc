@@ -172,6 +172,7 @@ export namespace std::execution {
   using std::execution::upon_stopped;
   using std::execution::upon_stopped_t;
 #  if _LIBCPP_HAS_THREADS
+  using std::execution::unstoppable;
   using std::execution::when_all;
   using std::execution::when_all_t;
 #  endif

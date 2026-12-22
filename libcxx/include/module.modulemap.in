@@ -1295,6 +1295,7 @@ module std {
     header "__execution/starts_on.h"
     header "__execution/then.h"
     header "__execution/try_eval.h"
+    header "__execution/unstoppable.h"
     header "__execution/when_all.h"
     header "__execution/with_awaitable_senders.h"
     header "__execution/write_env.h"

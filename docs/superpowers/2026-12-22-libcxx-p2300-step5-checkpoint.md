@@ -1,6 +1,6 @@
 # libc++ P2300 step 5 review
 
-From `4c22a5005fbe` to `7e4b3a426976`, experimental C++26 `<execution>`
+From `4c22a5005fbe` to `61c07f935236`, experimental C++26 `<execution>`
 and `import std` gain six sender adaptors in `std::execution` and two
 consumers in `std::this_thread`. The [pinned version synopsis](https://github.com/cplusplus/draft/blob/ab4b978e6fe44d3591758db789de9f3c59770f26/source/support.tex)
 gives `202506L` for `__cpp_lib_senders`. Only the metadata changed for this macro.
@@ -96,8 +96,10 @@ destroyed the operation during completion.
 
 ## Reproducing the checks
 
-Set `after` to an absolute build directory and `before` to a matching
-build at `4c22a5005fbe`. Run in Bash from the source root.
+Set `after` to an absolute build directory for the tested revision
+`61c07f935236` or a later revision containing the wait-state visibility
+fix. Set `before` to a matching build at `4c22a5005fbe`. Run in Bash
+from the source root of the revision selected for `after`.
 
 ```bash
 cmake -S runtimes -B "$after" -G Ninja -DCMAKE_BUILD_TYPE=Release \

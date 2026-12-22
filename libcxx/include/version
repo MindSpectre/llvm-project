@@ -297,7 +297,7 @@ __cpp_lib_sample                                        201603L <algorithm>
 __cpp_lib_saturation_arithmetic                         202603L <numeric>
 __cpp_lib_scoped_lock                                   201703L <mutex>
 __cpp_lib_semaphore                                     201907L <semaphore>
-__cpp_lib_senders                                       202406L <execution>
+__cpp_lib_senders                                       202506L <execution>
 __cpp_lib_shared_mutex                                  201505L <shared_mutex>
 __cpp_lib_shared_ptr_arrays                             201707L <memory>
                                                         201611L // C++17
@@ -765,7 +765,7 @@ __cpp_lib_void_t                                        201411L <type_traits>
 # endif
 # define __cpp_lib_reference_wrapper                    202403L
 # define __cpp_lib_saturation_arithmetic                202603L
-// # define __cpp_lib_senders                              202406L
+// # define __cpp_lib_senders                              202506L
 // # define __cpp_lib_simd                                 202411L
 // # define __cpp_lib_simd_permutations                    202506L
 # define __cpp_lib_smart_ptr_owner_equality             202306L

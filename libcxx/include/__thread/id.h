@@ -65,7 +65,11 @@ public:
   friend basic_ostream<_CharT, _Traits>& operator<<(basic_ostream<_CharT, _Traits>& __os, __thread_id __id);
 
 private:
-  __thread_id(__libcpp_thread_id __id) : __id_(__id) {}
+  _LIBCPP_CONSTEXPR_SINCE_CXX26 __thread_id(__libcpp_thread_id __id) : __id_(__id) {}
+
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+  friend class __stop_state;
+#  endif
 
   friend __libcpp_thread_id __get_underlying_id(const __thread_id __id) { return __id.__id_; }
 

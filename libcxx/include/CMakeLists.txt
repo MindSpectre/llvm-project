@@ -367,8 +367,52 @@ set(files
   __exception/nested_exception.h
   __exception/operations.h
   __exception/terminate.h
+  __execution/as_awaitable.h
+  __execution/as_except_ptr.h
+  __execution/awaitable.h
+  __execution/basic_sender.h
+  __execution/bulk.h
+  __execution/class_type.h
+  __execution/completion_functions.h
+  __execution/completion_signatures.h
+  __execution/connect.h
+  __execution/connect_awaitable.h
+  __execution/continues_on.h
+  __execution/default_domain.h
+  __execution/domain.h
+  __execution/env.h
   __execution/execution_policies.h
+  __execution/get_completion_signatures.h
+  __execution/into_variant.h
   __execution/is_execution_policy.h
+  __execution/just.h
+  __execution/let.h
+  __execution/on.h
+  __execution/operation_state.h
+  __execution/product_type.h
+  __execution/queries.h
+  __execution/read_env.h
+  __execution/receiver.h
+  __execution/run_loop.h
+  __execution/schedule_from.h
+  __execution/scheduler.h
+  __execution/scheduler_queries.h
+  __execution/scope_concepts.h
+  __execution/sender.h
+  __execution/sender_adaptor_closure.h
+  __execution/sender_env.h
+  __execution/starts_on.h
+  __execution/stopped_as_error.h
+  __execution/stopped_as_optional.h
+  __execution/sync_wait.h
+  __execution/sync_wait_with_variant.h
+  __execution/then.h
+  __execution/try_eval.h
+  __execution/unstoppable.h
+  __execution/when_all.h
+  __execution/when_all_with_variant.h
+  __execution/with_awaitable_senders.h
+  __execution/write_env.h
   __expected/bad_expected_access.h
   __expected/expected.h
   __expected/unexpect.h
@@ -816,8 +860,11 @@ set(files
   __split_buffer
   __std_mbstate_t.h
   __stop_token/atomic_unique_lock.h
+  __stop_token/concepts.h
+  __stop_token/inplace_stop_token.h
   __stop_token/intrusive_list_view.h
   __stop_token/intrusive_shared_ptr.h
+  __stop_token/never_stop_token.h
   __stop_token/stop_callback.h
   __stop_token/stop_source.h
   __stop_token/stop_state.h

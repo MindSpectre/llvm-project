@@ -17,6 +17,7 @@
 #include <__stop_token/atomic_unique_lock.h>
 #include <__stop_token/intrusive_list_view.h>
 #include <__thread/id.h>
+#include <__utility/private_constructor_tag.h>
 #include <cstdint>
 
 #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
@@ -69,6 +70,12 @@ class __stop_state {
 public:
   __stop_state() noexcept = default;
 
+#  if _LIBCPP_STD_VER >= 26 && _LIBCPP_HAS_EXPERIMENTAL_EXECUTION
+  // An in-place state has exactly one source for its entire lifetime.
+  _LIBCPP_HIDE_FROM_ABI constexpr explicit __stop_state(__private_constructor_tag) noexcept
+      : __state_(1 << __stop_source_counter_shift), __requesting_thread_(0) {}
+#  endif
+
   void __increment_stop_source_counter() noexcept {
     _LIBCPP_ASSERT_UNCATEGORIZED(
         __state_.load(std::memory_order_relaxed) <= static_cast<__state_t>(~(1 << __stop_source_counter_shift)),
@@ -119,6 +126,10 @@ public:
 
       __cb->__invoke();
 
+      // A waiter can observe completion before notify_all() runs. Hold the list lock
+      // through notification so the waiter cannot destroy the callback in between.
+      __cb_list_lock.__lock();
+
       // __cb's invoke function could potentially delete itself. We need to check before accessing __cb's member
       if (!__destroyed) {
         // needs to set __destroyed_ pointer to nullptr, otherwise it points to a local variable
@@ -131,8 +142,6 @@ public:
         __cb->__completed_.store(true, std::memory_order_release);
         __cb->__completed_.notify_all();
       }
-
-      __cb_list_lock.__lock();
     }
 
     return true;
@@ -179,6 +188,9 @@ public:
         // [stopcallback.cons] If callback is concurrently executing on another thread, then the return
         // from the invocation of callback strongly happens before ([intro.races]) callback is destroyed.
         __cb->__completed_.wait(false, std::memory_order_acquire);
+        // Reacquire the lock so the requester's final access to __completed_ happens
+        // before the callback is destroyed.
+        __cb_list_lock.__lock();
       } else {
         // The destructor of stop_callback runs on the same thread of the thread that invokes the callback.
         // The callback is potentially invoking its own destuctor. Set the flag to avoid accessing destroyed

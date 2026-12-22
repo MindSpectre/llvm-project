@@ -1,0 +1,35 @@
+# libc++ C++26 senders and receivers draft
+
+## Purpose and scope
+
+Build a working native libc++ draft on the local `libcxx-p2300` branch. Use it to find implementation obstacles, test the proposed order, and identify prospective ABI commitments before upstream review. Follow the user's `std__execution_Split_Map.html` through step 5, including its stop-token side track. The first demonstrable checkpoint is the vocabulary and stop tokens. Keep each step independently buildable with focused tests and record gaps as they arise.
+
+Use the [pinned execution wording](https://github.com/cplusplus/draft/blob/ab4b978e6fe44d3591758db789de9f3c59770f26/source/exec.tex) and [stop-token wording](https://github.com/cplusplus/draft/blob/ab4b978e6fe44d3591758db789de9f3c59770f26/source/threads.tex). Include the scheduler allocator query from [P4453R1](https://isocpp.org/files/papers/P4453R1.html) as indicated by the map. Use [P4354R0](https://wg21.link/P4354R0) for the internal connection strategy where compatible with the C++26 surface. Keep `sender_in` public as in the pinned synopsis. Keep `receiver-of` and `sender-to` internal. Resolve other wording differences in favor of the pinned draft and document departures.
+
+Defer all step 6 implementation, including `inline_scheduler`, `affine`, `task_scheduler`, `task`, async scopes, and the parallel scheduler replacement API and default backend. Record their prospective ABI separately. Leave Clang, existing PSTL behavior, stable ABI lists, paper completion status and feature-test claims unchanged during this draft.
+
+## Approaches
+
+The chosen approach is a libc++ rewrite, using [NVIDIA/stdexec](https://github.com/NVIDIA/stdexec/tree/fee4d651494014610a277540f209cae56011e47f) for implementation ideas and comparison. It costs more time and lets each piece use existing libc++ machinery with its own tests. A mechanical import would exercise more code immediately but retain stdexec's internal conventions and extensions. An external dependency would be a quick proof of use with limited information about libc++ layouts and symbols. Neither alternative is part of this design.
+
+## Integration and execution order
+
+Use ordinary libc++ private headers under `__execution/` and `__stop_token/`, with direct includes, reserved internal names, libc++ namespace and visibility macros, header installation, Clang module map entries, and matching named-module exports. Expose the additions only in C++26 or newer with `_LIBCPP_HAS_EXPERIMENTAL_EXECUTION` following the existing experimental-library switch. Preserve standard namespace placement including `std` for stop tokens and general queries and `std::this_thread` for consumers. Target threaded Linux x86-64 first. Guard thread-dependent parts for configurations without threads. Keep headers parseable with exceptions disabled. Avoid a dependency from `<stop_token>` to `<execution>`.
+
+1. Add the guard and stop-token facilities, including concepts, callback selection, `never_stop_token`, and the in-place family. Reuse libc++'s callback bookkeeping where practical with storage owned by the in-place source. Preserve existing stop-token layouts. Implement the three completion functions, signature vocabulary, operation states, start, forwarding queries, properties and environments, allocator and cancellation queries. Check default answers, query precedence, constraints, nonthrowing mandates, callback deregistration, and cancellation before and after registration.
+2. Add receiver and inlinable receiver concepts, awaitable lookup, sender concepts, signature computation and extraction, schedulers and queries, domains, transformation, application and connect. Check these with independent user types before the standard algorithms. Each operation owns its receiver and must survive the original sender. Disallow use of the state after invoking completion. Check exactly one terminal signal.
+3. Add shared sender and operation machinery with per-tag connection hooks, adaptor closures and pipe composition, `run_loop`, coroutine interoperation and scope concepts. Use stable storage for immovable child operations. Test a queued completion from another thread, loop shutdown, and both directions of coroutine adaptation.
+4. Build `just` and its error and stopped forms, `read_env`, the `then` and `let` families, `continues_on` and `schedule_from`, `write_env`, `into_variant`, `when_all` and the three bulk adaptors. Use direct inner operation construction for let. Respect child lifetimes during cancellation and wait for every child before completing a join. Exercise all completion channels, exception propagation, move-only data and scheduler customization.
+5. Compose `starts_on`, `on`, `unstoppable`, both stopped conversions and `when_all_with_variant`. Implement both synchronous waits with a run loop, result storage, stopped handling and error rethrow. Check pipelines and scheduler transitions end to end. Review remaining gaps before enabling any feature-test macro.
+
+## Diagnostics and portability
+
+Use constant evaluation for signature validation from the outset. Require actual evaluation in the constraint, including negative tests. Isolate the distinction between an environment-dependent sender and a malformed sender in one helper. Without both compiler and library constexpr exception support, conservatively classify unavailable environment-free signatures as dependent and still reject invalid connections. Exercise a valid, a dependent and a malformed sender. Record the later diagnostic as a limitation. Clang 22 cannot catch a compile-time throw. GCC 16 can catch an integer but this libc++'s `std::exception` constructor prevents the derived exception case. Avoid spelling a throwing expression in a no-exceptions build. Document awaiter lookup corner cases.
+
+## Evidence and boundaries
+
+Use section-based libc++ tests in `test/std/exec` and `test/std/thread/thread.stoptoken`, with implementation-only checks in `test/libcxx` when needed. Run focused lit tests with Clang 22 and selected compile probes with GCC 16, C++23, disabled experimental mode and exceptions disabled. Check the installed header set and module exports. Preserve failures as explicit findings. Distinguish a successful experiment from full conformance.
+
+At each checkpoint identify visible layouts, types crossing translation units, and added out-of-line definitions. Measure representative sizes and alignment, link a two-file client and inspect symbols using the local toolchain. Compare the shared library's exported symbols with a matching baseline build or report if only object evidence is available. Prefer header definitions hidden from the ABI for this draft. Put necessary runtime definitions in the experimental library. Keep an inventory of the later replaceable query and virtual backend interfaces without claiming measurements for those deferred pieces.
+
+File granularity within a map box, choice of private data structures, local build paths and test fixtures are implementation decisions. Keep evidence and any shortcuts documented with the draft. No pushes or PRs.

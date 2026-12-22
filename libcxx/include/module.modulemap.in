@@ -1259,8 +1259,52 @@ module std {
 
   module execution {
     header "execution"
+    header "__execution/as_awaitable.h"
+    header "__execution/as_except_ptr.h"
+    header "__execution/awaitable.h"
+    header "__execution/basic_sender.h"
+    header "__execution/bulk.h"
+    header "__execution/class_type.h"
+    header "__execution/completion_functions.h"
+    header "__execution/completion_signatures.h"
+    header "__execution/connect.h"
+    header "__execution/connect_awaitable.h"
+    header "__execution/continues_on.h"
+    header "__execution/default_domain.h"
+    header "__execution/domain.h"
+    header "__execution/env.h"
     header "__execution/execution_policies.h"
+    header "__execution/get_completion_signatures.h"
+    header "__execution/into_variant.h"
     header "__execution/is_execution_policy.h"
+    header "__execution/just.h"
+    header "__execution/let.h"
+    header "__execution/on.h"
+    header "__execution/operation_state.h"
+    header "__execution/product_type.h"
+    header "__execution/queries.h"
+    header "__execution/read_env.h"
+    header "__execution/receiver.h"
+    header "__execution/run_loop.h"
+    header "__execution/schedule_from.h"
+    header "__execution/scheduler.h"
+    header "__execution/scheduler_queries.h"
+    header "__execution/scope_concepts.h"
+    header "__execution/sender.h"
+    header "__execution/sender_adaptor_closure.h"
+    header "__execution/sender_env.h"
+    header "__execution/starts_on.h"
+    header "__execution/stopped_as_error.h"
+    header "__execution/stopped_as_optional.h"
+    header "__execution/sync_wait.h"
+    header "__execution/sync_wait_with_variant.h"
+    header "__execution/then.h"
+    header "__execution/try_eval.h"
+    header "__execution/unstoppable.h"
+    header "__execution/when_all.h"
+    header "__execution/when_all_with_variant.h"
+    header "__execution/with_awaitable_senders.h"
+    header "__execution/write_env.h"
     export *
   }
 
@@ -2132,8 +2176,11 @@ module std {
 
   module stop_token {
     module atomic_unique_lock     { header "__stop_token/atomic_unique_lock.h" }
+    module concepts               { header "__stop_token/concepts.h" }
+    module inplace_stop_token     { header "__stop_token/inplace_stop_token.h" }
     module intrusive_list_view    { header "__stop_token/intrusive_list_view.h" }
     module intrusive_shared_ptr   { header "__stop_token/intrusive_shared_ptr.h" }
+    module never_stop_token       { header "__stop_token/never_stop_token.h" }
     module stop_callback          { header "__stop_token/stop_callback.h" }
     module stop_source            { header "__stop_token/stop_source.h" }
     module stop_state             { header "__stop_token/stop_state.h" }

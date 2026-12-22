@@ -136,7 +136,9 @@ static_assert(!CanTransform<Input>);
 using MoveOnly = decltype(ex::starts_on(Scheduler{}, std::declval<Input>()));
 static_assert(CanTransform<MoveOnly>);
 static_assert(!CanTransform<MoveOnly&>);
-using Invalid = decltype(ex::starts_on(Scheduler{}, ex::read_env(ex::get_scheduler)));
+using Scheduled = decltype(ex::starts_on(Scheduler{}, ex::read_env(ex::get_scheduler)));
+static_assert(ex::sender_in<Scheduled, ex::env<>>);
+using Invalid = decltype(ex::starts_on(Scheduler{}, ex::read_env(ex::get_delegation_scheduler)));
 static_assert(!ex::sender_in<Invalid, ex::env<>>);
 
 constexpr bool test() {
@@ -164,6 +166,17 @@ constexpr bool test() {
   assert(result == 0);
   ex::start(op);
   assert(result == 42);
+
+  struct DelegatingReceiver : Receiver {
+    constexpr auto get_env() const noexcept { return ex::prop{ex::get_delegation_scheduler, Scheduler{9}}; }
+  };
+  auto query    = ex::read_env([](const auto& env) noexcept -> decltype(ex::get_delegation_scheduler(env).id) {
+    assert(ex::get_delegation_scheduler(env).id == 9);
+    return ex::get_scheduler(env).id;
+  });
+  auto query_op = ex::connect(ex::starts_on(sch, query), DelegatingReceiver{{result}});
+  ex::start(query_op);
+  assert(result == sch.id);
 
   auto mixed = ex::starts_on(sch, ex::just_error(42));
   static_assert(

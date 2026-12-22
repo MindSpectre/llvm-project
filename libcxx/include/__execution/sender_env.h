@@ -140,6 +140,11 @@ template <class _Sch>
 struct __sched_env {
   _Sch __sch_;
 
+  // Inline children use get_scheduler to identify their completion scheduler.
+  _LIBCPP_HIDE_FROM_ABI constexpr _Sch query(get_scheduler_t) const noexcept(is_nothrow_copy_constructible_v<_Sch>) {
+    return __sch_;
+  }
+
   _LIBCPP_HIDE_FROM_ABI constexpr _Sch query(get_start_scheduler_t) const
       noexcept(is_nothrow_copy_constructible_v<_Sch>) {
     return __sch_;

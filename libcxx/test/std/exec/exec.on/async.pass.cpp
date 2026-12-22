@@ -76,5 +76,22 @@ int main(int, char**) {
            state.worker.get_scheduler());
     run(state, std::move(sender), false);
   }
+  {
+    // An inline child of starts_on completes on the first loop. The closure
+    // runs on the second loop and returns to the first, away from sync_wait.
+    ex::run_loop first, second;
+    auto a       = support::make_test_thread([&] { first.run(); });
+    auto b       = support::make_test_thread([&] { second.run(); });
+    auto child   = ex::just() | ex::then([id = a.get_id()]() noexcept { assert(std::this_thread::get_id() == id); });
+    auto closure = ex::then([id = b.get_id()]() noexcept { assert(std::this_thread::get_id() == id); });
+    auto trip    = child | ex::on(second.get_scheduler(), closure) |
+                   ex::then([id = a.get_id()]() noexcept { assert(std::this_thread::get_id() == id); });
+    auto result  = std::this_thread::sync_wait(ex::starts_on(first.get_scheduler(), std::move(trip)));
+    assert(result);
+    first.finish();
+    second.finish();
+    a.join();
+    b.join();
+  }
   return 0;
 }
